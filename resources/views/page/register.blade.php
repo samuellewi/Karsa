@@ -1,4 +1,3 @@
-
 @extends('layout.auth')
 
 @section('title', 'Create Account | Karsa')
@@ -86,44 +85,79 @@
             </div>
 
             <!-- form register -->
-            <form class="mt-5 space-y-3">
+            <form action="{{ route('register.store') }}" method="POST" class="mt-5 space-y-3">
+                @csrf
+
+                <!-- Full Name -->
                 <div>
                     <label for="name" class="mb-1.5 block text-sm font-medium text-gray-700">
                         Full Name
                     </label>
 
-                    <input id="name" type="text" placeholder="Enter your full name"
+                    <input id="name" name="name" type="text"
+                        value="{{ old('name') }}"
+                        placeholder="Enter your full name"
+                        required
                         class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50">
+
+                    @error('name')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
+                <!-- Student Email -->
                 <div>
                     <label for="email" class="mb-1.5 block text-sm font-medium text-gray-700">
                         Student Email
                     </label>
 
-                    <input id="email" type="email" placeholder="you@student.ac.id"
+                    <input id="email" name="email" type="email"
+                        value="{{ old('email') }}"
+                        placeholder="you@student.ac.id"
+                        required
                         class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50">
+
+                    @error('email')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
+                <!-- Password -->
                 <div>
                     <label for="password" class="mb-1.5 block text-sm font-medium text-gray-700">
                         Password
                     </label>
 
-                    <input id="password" type="password" placeholder="Create a password" class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50">
+                    <input id="password" name="password" type="password"
+                        placeholder="Create a password"
+                        required minlength="8"
+                        class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50">
+
+                    @error('password')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
+                <!-- Confirm Password -->
                 <div>
                     <label for="password_confirmation" class="mb-1.5 block text-sm font-medium text-gray-700">
                         Confirm Password
                     </label>
 
-                    <input id="password_confirmation" type="password" placeholder="Confirm your password"
+                    <input id="password_confirmation" name="password_confirmation"
+                        type="password"
+                        placeholder="Confirm your password"
+                        required
                         class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50">
                 </div>
 
+                <!-- Terms of Service -->
                 <div class="flex items-start gap-2 pt-1">
-                    <input id="terms" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-gray-300 accent-blue-600">
+                    <input id="terms" name="terms" type="checkbox"
+                        value="1"
+                        {{ old('terms') ? 'checked' : '' }}
+                        required
+                        class="mt-0.5 h-4 w-4 rounded border-gray-300 accent-blue-600">
 
                     <label for="terms" class="text-xs leading-5 text-gray-500">
                         I agree to the
@@ -137,7 +171,12 @@
                     </label>
                 </div>
 
-                <button type="button" class="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md">
+                @error('terms')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+
+                <!-- Register Button -->
+                <button type="submit" class="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md">
                     Create Account
                 </button>
             </form>
@@ -145,13 +184,13 @@
             <!-- link ke login -->
             <p class="mt-4 text-center text-sm text-gray-500">
                 Already have an account?
-                <a href="/login" class="font-semibold text-blue-600 hover:text-blue-700">
+                <a href="{{ route('login') }}" class="font-semibold text-blue-600 hover:text-blue-700">
                     Sign in
                 </a>
             </p>
 
             <p class="mt-5 text-center text-xs text-gray-400">
-                © {{ date('Y') }} Karsa. Built for students, by students.
+                &copy; {{ date('Y') }} Karsa. Built for students, by students.
             </p>
         </div>
     </section>

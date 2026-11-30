@@ -1,4 +1,3 @@
-
 @extends('layout.auth')
 
 @section('title', 'Login | Karsa')
@@ -15,7 +14,7 @@
         <a href="/" class="relative z-10 inline-flex items-center gap-2">
             <img src="{{ asset('image/removebg-logo.png') }}" alt="Karsa" class="h-10 w-auto brightness-0 invert">
         </a>
-    
+
         <div class="relative z-10 mx-auto w-full max-w-lg">
             <div class="rotate-[-3deg] rounded-2xl border border-white/20 bg-white p-5 text-gray-900 shadow-2xl shadow-blue-950/20">
                 <div class="flex items-center gap-3">
@@ -64,7 +63,7 @@
 
                     <div>
                         <p class="text-sm font-semibold">Ideas grow together.</p>
-                        <p class="text-xs text-blue-100">Connect · Learn · Collaborate</p>
+                        <p class="text-xs text-blue-100">Connect &middot; Learn &middot; Collaborate</p>
                     </div>
                 </div>
             </div>
@@ -81,7 +80,6 @@
         </div>
     </section>
 
-
     <!-- bagian kanan (login) -->
     <section class="flex min-h-screen items-center justify-center px-6 py-12 sm:px-12">
         <div class="w-full max-w-md">
@@ -91,7 +89,7 @@
                 <img src="{{ asset('image/removebg-logo.png') }}" alt="Karsa" class="h-9 w-auto">
             </a>
 
-            <!-- form -->
+            <!-- form heading -->
             <div>
                 <h2 class="text-3xl font-bold tracking-tight text-gray-900">
                     Welcome back
@@ -101,41 +99,71 @@
                 </p>
             </div>
 
+            <!-- notifikasi register berhasil -->
+            @if (session('success'))
+                <div role="status" class="mt-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+                    {{ session('success') }}
+                </div>
+            @endif
+
             <!-- form login -->
-            <form class="mt-8 space-y-5">
+            <form action="{{ route('login.authenticate') }}" method="POST" class="mt-8 space-y-5">
+                @csrf
+
+                <!-- Student Email -->
                 <div>
                     <label for="email" class="mb-2 block text-sm font-medium text-gray-700">
                         Student Email
                     </label>
 
-                    <input id="email" type="email" placeholder="you@student.ac.id" class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50">
+                    <input id="email" name="email" type="email"
+                        value="{{ old('email') }}"
+                        placeholder="you@student.ac.id"
+                        required
+                        autocomplete="email"
+                        class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50">
+
+                    @error('email')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
-            
+                <!-- Password -->
                 <div>
                     <div class="mb-2 flex items-center justify-between">
                         <label for="password" class="block text-sm font-medium text-gray-700">
                             Password
                         </label>
-                        <a href="#" class="text-sm font-medium text-blue-600 transition hover:text-blue-700">
+
+                        <span class="cursor-not-allowed text-sm font-medium text-gray-400" title="Coming soon">
                             Forgot password?
-                        </a>
+                        </span>
                     </div>
 
-                    <input id="password" type="password" placeholder="Enter your password"
+                    <input id="password" name="password" type="password"
+                        placeholder="Enter your password"
+                        required
+                        autocomplete="current-password"
                         class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50">
+
+                    @error('password')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
-                <!-- button remember me -->
+                <!-- Remember Me -->
                 <div class="flex items-center gap-2">
-                    <input id="remember" type="checkbox" class="h-4 w-4 rounded border-gray-300 accent-blue-600">
+                    <input id="remember" type="checkbox"
+                        disabled
+                        class="h-4 w-4 cursor-not-allowed rounded border-gray-300 accent-blue-600">
 
-                    <label for="remember" class="text-sm text-gray-600">
+                    <label for="remember" class="text-sm text-gray-400">
                         Remember me
                     </label>
                 </div>
 
-                <button type="button" class="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md">
+                <!-- Login Button -->
+                <button type="submit" class="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md">
                     Sign In
                 </button>
             </form>
@@ -143,13 +171,13 @@
             <!-- link ke register -->
             <p class="mt-7 text-center text-sm text-gray-500">
                 Don't have an account?
-                <a href="/register" class="font-semibold text-blue-600 hover:text-blue-700">
+                <a href="{{ route('register') }}" class="font-semibold text-blue-600 hover:text-blue-700">
                     Create account
                 </a>
             </p>
 
             <p class="mt-12 text-center text-xs text-gray-400">
-                © {{ date('Y') }} Karsa. Built for students, by students.
+                &copy; {{ date('Y') }} Karsa. Built for students, by students.
             </p>
         </div>
     </section>

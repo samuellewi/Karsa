@@ -21,9 +21,15 @@
             Forum
         </a>
 
-        <a href="#" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-600 transition hover:bg-blue-200">
+        <a href="{{ route('projects.index') }}"
+            class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition
+            {{ request()->routeIs('projects.*')
+                ? 'bg-blue-100 font-medium text-blue-600'
+                : 'text-gray-600 hover:bg-blue-200' }}">
+
             <span class="material-icon">folder</span>
             Projects
+
         </a>
 
         <a href="{{ route('saved') }}"

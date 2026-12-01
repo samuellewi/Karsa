@@ -12,6 +12,10 @@ Route::get('/forum', function () {
     return view('page.forum');
 });
 
+Route::get('/projects', function () {
+    return view('page.projects');
+})->name('projects.index');
+
 // GUEST ONLY
 Route::middleware('guest')->group(function () {
 
@@ -49,5 +53,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/saved', function () {
         return view('page.saved');
     })->name('saved');
+
+    Route::get('/projects/create', function () {
+        return view('page.create-project');
+    })->name('projects.create');
 });
 

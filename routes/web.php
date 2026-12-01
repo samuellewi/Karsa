@@ -1,30 +1,48 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 
-// PAGE
+// PUBLIC PAGES
 Route::get('/', function () {
     return view('page.home');
-});
-
-Route::get('/create-post', function () {
-    return view('page.create-post');
-})->name('post.create');
+})->name('home');
 
 Route::get('/forum', function () {
     return view('page.forum');
 });
 
-Route::get('/forum/create-forum', function () {
-    return view('page.create-forum');
-})->name('forum.create-forum');
+// GUEST ONLY
+Route::middleware('guest')->group(function () {
 
+    Route::get('/login', function () {
+        return view('page.login');
+    })->name('login');
 
-// AUTH(login register)
-Route::get('/login', function () {
-    return view('page.login');
-})->name('login');
+    Route::get('/register', function () {
+        return view('page.register');
+    })->name('register');
 
-Route::get('/register', function () {
-    return view('page.register');
-})->name('register');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:5,1,register')
+        ->name('register.store');
+
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:5,1,login')
+        ->name('login.authenticate');
+});
+
+// AUTHENTICATED USERS ONLY
+Route::middleware('auth')->group(function () {
+
+    Route::get('/create-post', function () {
+        return view('page.create-post');
+    })->name('post.create');
+
+    Route::get('/forum/create-forum', function () {
+        return view('page.create-forum');
+    })->name('forum.create-forum');
+
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
+});

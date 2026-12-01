@@ -26,15 +26,10 @@
         @auth
 
             <!-- Notifications -->
-            <button type="button" class="relative flex h-9 w-9 items-center justify-center text-gray-600 transition hover:text-brand">
-                <span class="material-icon text-2xl">notifications</span>
-                <span class="absolute right-2 top-1 h-2 w-2 rounded-full bg-blue-500"></span>
-            </button>
+            @include('components.notification-dropdown')
 
             <!-- Messages -->
-            <button type="button" class="flex h-9 w-9 items-center justify-center text-gray-600 transition hover:text-brand">
-                <span class="material-icon text-2xl">mail</span>
-            </button>
+            @include('components.messages-coming-soon')
 
             <!-- User Profile -->
             <div class="flex items-center gap-2">

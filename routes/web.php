@@ -45,4 +45,9 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
+
+    Route::get('/saved', function () {
+        return view('page.saved');
+    })->name('saved');
 });
+

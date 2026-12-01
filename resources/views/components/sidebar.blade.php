@@ -26,7 +26,9 @@
             Projects
         </a>
 
-        <a href="#" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-600 transition hover:bg-blue-200">
+        <a href="{{ route('saved') }}"
+            class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition
+            {{ request()->routeIs('saved') ? 'bg-blue-100 font-medium text-blue-600' : 'text-gray-600 hover:bg-blue-200' }}">
             <span class="material-icon">bookmark</span>
             Saved
         </a>

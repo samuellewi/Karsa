@@ -11,7 +11,7 @@
             Home
         </a>
 
-        <a href="#" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-600 transition hover:bg-blue-200">
+        <a href="/people" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-600 transition hover:bg-blue-200">
             <span class="material-icon">people</span>
             People
         </a>

@@ -59,3 +59,4 @@ Route::middleware('auth')->group(function () {
     })->name('projects.create');
 });
 
+Route::view('/people', 'page.people')->name('people');

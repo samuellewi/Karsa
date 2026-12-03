@@ -55,6 +55,9 @@ Route::middleware('auth')->group(function () {
     })->name('projects.create');
 });
 
+// people page
+Route::view('/people', 'page.people')->name('people');
+
 // MODULAR ROUTING
 foreach (glob(__DIR__.'/modules/*.php') as $routeFile) {
     require $routeFile;

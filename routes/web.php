@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProjectController;
 
 // PUBLIC PAGES
 Route::get('/', function () {
@@ -12,9 +13,8 @@ Route::get('/forum', function () {
     return view('page.forum');
 });
 
-Route::get('/projects', function () {
-    return view('page.projects');
-})->name('projects.index');
+Route::get('/projects', [ProjectController::class, 'index'])
+    ->name('projects.index');
 
 // GUEST ONLY
 Route::middleware('guest')->group(function () {
@@ -54,8 +54,33 @@ Route::middleware('auth')->group(function () {
         return view('page.saved');
     })->name('saved');
 
-    Route::get('/projects/create', function () {
-        return view('page.create-project');
-    })->name('projects.create');
+    /* Page Projects */
+    // Create Project
+    Route::get('/projects/create', [ProjectController::class, 'create'])
+        ->name('projects.create');
+
+    // Store Project
+    Route::post('/projects', [ProjectController::class, 'store'])
+        ->name('projects.store');
+
+    // Edit Project
+    Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])
+        ->whereNumber('project')
+        ->name('projects.edit');
+
+    // Update Project
+    Route::put('/projects/{project}', [ProjectController::class, 'update'])
+        ->whereNumber('project')
+        ->name('projects.update');
+
+    // Delete Project
+    Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])
+        ->whereNumber('project')
+        ->name('projects.destroy');
 });
+
+// PROJECT DETAIL
+Route::get('/projects/{project}', [ProjectController::class, 'show'])
+    ->whereNumber('project')
+    ->name('projects.show');
 

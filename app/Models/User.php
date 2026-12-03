@@ -82,4 +82,10 @@ class User extends Authenticatable
         return $this->belongsToMany(Post::class, 'bookmarks')
             ->withTimestamps();
     }
+
+    // Relationship with Project
+    public function projects()
+    {
+        return $this->hasMany(Project::class);
+    }
 }

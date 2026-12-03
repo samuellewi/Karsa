@@ -1,21 +1,18 @@
 
-@extends('layout.focus')
+@extends('layout.app')
 
 @section('title', $project->title . ' | Karsa')
 
 @section('content')
 
 @php
-    $memberCount = 1;
+    $memberCount = 1 + $project->members_count;
     $maxMembers = $project->max_members;
     $availableSlots = max(0, $maxMembers - $memberCount);
-
     $progress = min(100, ($memberCount / max(1, $maxMembers)) * 100);
 
     $isOwner = auth()->check()
         && auth()->id() == $project->user_id;
-
-    $isFull = $memberCount >= $maxMembers;
 
     $statusColor = match ($project->status) {
         'recruiting' => 'bg-green-100 text-green-700',
@@ -23,479 +20,421 @@
         'closed' => 'bg-gray-100 text-gray-600',
         default => 'bg-gray-100 text-gray-600',
     };
+
+    $tabs = [
+        'overview' => ['label' => 'Overview', 'icon' => 'dashboard'],
+        'chat' => ['label' => 'Group Chat', 'icon' => 'forum'],
+        'tasks' => ['label' => 'Tasks', 'icon' => 'task_alt'],
+        'members' => ['label' => 'Members', 'icon' => 'groups'],
+        'files' => ['label' => 'Files', 'icon' => 'folder_open'],
+    ];
 @endphp
 
-<div class="mx-auto px-4 py-8 sm:px-6"
-    style="max-width: 1200px; margin: 0 auto;">
+<div class="mx-auto max-w-7xl space-y-6">
 
     <!-- Back Navigation -->
     <a href="{{ route('projects.index') }}"
-        class="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-blue-600">
+        class="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-blue-600">
 
         <span class="material-icon">arrow_back</span>
         Back to Projects
 
     </a>
 
-    <!-- Main Layout -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <!-- Project Header -->
+    <section class="overflow-hidden rounded-xl border border-gray-200 bg-white">
 
-        <!-- Main Content -->
-        <div class="min-w-0 space-y-6">
+        <!-- Project Cover -->
+        <div class="relative overflow-hidden bg-blue-50"
+            style="height: 200px;">
 
-            <!-- Project Header -->
-            <section class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+            @if ($project->thumbnail && file_exists(public_path('storage/' . $project->thumbnail)))
 
-                <!-- Cover Image -->
-                <div class="relative overflow-hidden bg-gray-100"style="height: 240px;">
+                <img src="{{ asset('storage/' . $project->thumbnail) }}"
+                    alt="{{ $project->title }}"
+                    class="h-full w-full object-cover">
 
-                    @if ($project->thumbnail && file_exists(public_path('storage/' . $project->thumbnail)))
+            @else
 
-                        <img src="{{ asset('storage/' . $project->thumbnail) }}"
-                            alt="{{ $project->title }}"
-                            class="h-full w-full object-cover"
-                            style="width: 100%; height: 100%; object-fit: cover;">
+                <div class="flex h-full items-center justify-center text-blue-300">
 
-                    @else
-
-                        <div class="flex h-full items-center justify-center bg-blue-50 text-blue-300">
-
-                            <span class="material-icon text-5xl">
-                                image
-                            </span>
-
-                        </div>
-
-                    @endif
-
-                    <span class="absolute right-4 top-4 rounded-lg px-3 py-1.5 text-xs font-semibold {{ $statusColor }}">
-
-                        {{ ucfirst($project->status) }}
-
+                    <span class="material-icon"
+                        style="font-size: 64px;">
+                        folder_open
                     </span>
 
                 </div>
 
-                <!-- Project Information -->
-                <div class="p-6">
+            @endif
 
+            <!-- Status -->
+            <span class="absolute right-4 top-4 rounded-lg px-3 py-1.5 text-xs font-semibold {{ $statusColor }}">
+
+                {{ ucfirst($project->status) }}
+
+            </span>
+
+        </div>
+
+        <!-- Project Information -->
+        <div class="p-6">
+
+            <div class="flex flex-wrap items-start justify-between gap-4">
+
+                <div class="min-w-0 flex-1">
+
+                    <!-- Category -->
                     <span class="text-sm font-medium text-blue-600">
 
                         {{ ucfirst($project->category) }}
 
                     </span>
 
+                    <!-- Project Title -->
                     <h1 class="mt-2 break-words text-3xl font-bold tracking-tight text-gray-900">
 
                         {{ $project->title }}
 
                     </h1>
 
-                    <!-- Project Owner -->
-                    <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+                    <!-- Project Metadata -->
+                    <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-500">
 
-                        <div class="flex items-center gap-3">
-
-                            <div class="flex h-11 w-11 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-
-                                <span class="material-icon">
-                                    person
-                                </span>
-
-                            </div>
-
-                            <div>
-
-                                <p class="text-sm font-semibold text-gray-900">
-
-                                    {{ $project->user?->name ?? 'Unknown user' }}
-
-                                </p>
-
-                                <p class="text-xs text-gray-500">
-
-                                    {{ $project->user?->major ?? 'Student account' }}
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        <div class="flex items-center gap-1 text-xs text-gray-400">
+                        <div class="flex items-center gap-2">
 
                             <span class="material-icon text-base">
-                                schedule
+                                person
                             </span>
-
-                            {{ $project->created_at?->diffForHumans() }}
-
-                        </div>
-
-                    </div>
-
-                    <!-- Project Actions -->
-                    <div class="mt-6 flex flex-wrap gap-3 border-t border-gray-100 pt-5">
-
-                        @if ($isOwner)
-
-                            <div class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-50 px-5 py-3 text-sm font-medium text-blue-600">
-
-                                <span class="material-icon">
-                                    verified_user
-                                </span>
-
-                                You own this project
-
-                            </div>
-
-                        @elseif ($project->status === 'closed')
-
-                            <button type="button"
-                                disabled
-                                class="flex-1 cursor-not-allowed rounded-lg bg-gray-100 px-5 py-3 text-sm font-medium text-gray-400">
-
-                                Project Closed
-
-                            </button>
-
-                        @elseif ($isFull)
-
-                            <button type="button"
-                                disabled
-                                class="flex-1 cursor-not-allowed rounded-lg bg-gray-100 px-5 py-3 text-sm font-medium text-gray-400">
-
-                                Project Full
-
-                            </button>
-
-                        @elseif (auth()->guest())
-
-                            <a href="{{ route('login') }}"
-                                class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-600">
-
-                                <span class="material-icon">
-                                    person_add
-                                </span>
-
-                                Sign In to Join
-
-                            </a>
-
-                        @else
-
-                            <button type="button"
-                                onclick="showProjectNotice('Join Project is coming soon.')"
-                                class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-600">
-
-                                <span class="material-icon">
-                                    person_add
-                                </span>
-
-                                Join Project
-
-                            </button>
-
-                        @endif
-
-                        <!-- Share Project -->
-                        <button type="button"
-                            aria-label="Share project"
-                            onclick="shareProject()"
-                            class="flex items-center justify-center rounded-lg border border-gray-200 px-4 py-3 text-gray-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600">
-
-                            <span class="material-icon">
-                                share
-                            </span>
-
-                        </button>
-
-                    </div>
-
-                    <p id="project-notice"
-                        role="status"
-                        class="mt-3 hidden text-sm text-blue-600">
-                    </p>
-
-                </div>
-
-            </section>
-
-            <!-- About Project -->
-            <section class="rounded-xl border border-gray-200 bg-white p-6">
-
-                <div class="mb-4 flex items-center gap-3">
-
-                    <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-
-                        <span class="material-icon">
-                            description
-                        </span>
-
-                    </div>
-
-                    <h2 class="text-lg font-semibold text-gray-900">
-
-                        About this project
-
-                    </h2>
-
-                </div>
-
-                <p class="whitespace-pre-line break-words text-sm leading-7 text-gray-600">{{ $project->description }}</p>
-
-                <!-- Required Skills -->
-                <div class="mt-6 border-t border-gray-100 pt-6">
-
-                    <h3 class="mb-3 text-sm font-semibold text-gray-900">
-
-                        Required Skills
-
-                    </h3>
-
-                    <div class="flex flex-wrap gap-2">
-
-                        @forelse ($project->skills ?? [] as $skill)
-
-                            <span class="rounded-md bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600">
-
-                                {{ $skill }}
-
-                            </span>
-
-                        @empty
-
-                            <p class="text-sm text-gray-400">
-
-                                No specific skills required.
-
-                            </p>
-
-                        @endforelse
-
-                    </div>
-
-                </div>
-
-            </section>
-
-        </div>
-
-        <!-- Right Sidebar -->
-        <aside class="space-y-6">
-
-            <!-- Team Members -->
-            <section class="rounded-xl border border-gray-200 bg-white p-5">
-
-                <div class="flex items-center justify-between">
-
-                    <h2 class="font-semibold text-gray-900">
-
-                        Team Members
-
-                    </h2>
-
-                    <span class="text-sm font-semibold text-blue-600">
-
-                        {{ $memberCount }}/{{ $maxMembers }}
-
-                    </span>
-
-                </div>
-
-                <!-- Member Progress Bar -->
-                <div class="mt-4 h-2 overflow-hidden rounded-full bg-gray-100">
-
-                    <div class="h-full rounded-full bg-blue-500"
-                        style="width: {{ $progress }}%">
-                    </div>
-
-                </div>
-
-                <p class="mt-2 text-xs text-gray-500">
-
-                    {{ $availableSlots }} spots available
-
-                </p>
-
-                <!-- Project Owner -->
-                <div class="mt-5 flex items-center gap-3">
-
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-
-                        <span class="material-icon">
-                            person
-                        </span>
-
-                    </div>
-
-                    <div class="min-w-0 flex-1">
-
-                        <p class="truncate text-sm font-medium text-gray-900">
 
                             {{ $project->user?->name ?? 'Unknown user' }}
 
-                        </p>
+                        </div>
 
-                        <p class="text-xs text-gray-500">
+                        <div class="flex items-center gap-2">
 
-                            Project Owner
+                            <span class="material-icon text-base">
+                                groups
+                            </span>
 
-                        </p>
+                            {{ $memberCount }}/{{ $maxMembers }} members
+
+                        </div>
+
+                        <div class="flex items-center gap-2">
+
+                            <span class="material-icon text-base">
+                                calendar_today
+                            </span>
+
+                            {{ $project->created_at?->format('M d, Y') }}
+
+                        </div>
 
                     </div>
 
-                    <span class="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-medium text-blue-600">
+                </div>
 
-                        Owner
+                <!-- Project Actions -->
+                <div class="flex flex-wrap items-center gap-2">
+
+                    @if ($isOwner)
+
+                        <a href="{{ route('projects.edit', $project) }}"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600">
+
+                            <span class="material-icon">edit</span>
+                            Edit Project
+
+                        </a>
+
+                    @endif
+
+                    <button type="button"
+                        onclick="shareProject()"
+                        aria-label="Copy project workspace link"
+                        class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600">
+
+                        <span class="material-icon">share</span>
+                        Share
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Membership Role -->
+            <div class="mt-5 flex flex-wrap items-center gap-2">
+
+                @if ($isOwner)
+
+                    <span class="inline-flex items-center gap-1.5 rounded-md bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600">
+
+                        <span class="material-icon text-base">
+                            verified_user
+                        </span>
+
+                        Project Owner
 
                     </span>
 
-                </div>
+                @else
 
-                <div class="mt-5 border-t border-gray-100 pt-4">
+                    <span class="inline-flex items-center gap-1.5 rounded-md bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600">
 
-                    <p class="text-xs leading-relaxed text-gray-400">
-
-                        Projects support a maximum of 10 members,
-                        including the project owner.
-
-                    </p>
-
-                </div>
-
-            </section>
-
-            <!-- Project Details -->
-            <section class="rounded-xl border border-gray-200 bg-white p-5">
-
-                <h2 class="mb-5 font-semibold text-gray-900">
-
-                    Project Details
-
-                </h2>
-
-                <div class="space-y-5">
-
-                    <!-- Category -->
-                    <div class="flex items-start gap-3">
-
-                        <span class="material-icon text-gray-400">
-                            folder
-                        </span>
-
-                        <div>
-
-                            <p class="text-xs text-gray-500">
-                                Category
-                            </p>
-
-                            <p class="mt-1 text-sm font-medium text-gray-900">
-
-                                {{ ucfirst($project->category) }}
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    <!-- Maximum Members -->
-                    <div class="flex items-start gap-3">
-
-                        <span class="material-icon text-gray-400">
+                        <span class="material-icon text-base">
                             groups
                         </span>
 
-                        <div>
+                        Team Member
 
-                            <p class="text-xs text-gray-500">
-                                Maximum Members
-                            </p>
+                    </span>
 
-                            <p class="mt-1 text-sm font-medium text-gray-900">
+                @endif
 
-                                {{ $maxMembers }} members
+            </div>
 
-                            </p>
+            <!-- Notification -->
+            <p id="project-notice"
+                role="status"
+                class="mt-3 hidden text-sm text-blue-600">
+            </p>
 
-                        </div>
+        </div>
 
-                    </div>
+        <!-- Horizontal Navigation -->
+        <nav class="flex items-center gap-6 overflow-x-auto border-t border-gray-100 px-6"
+            aria-label="Project workspace navigation"
+            role="tablist">
 
-                    <!-- Created Date -->
-                    <div class="flex items-start gap-3">
+            @foreach ($tabs as $key => $tab)
 
-                        <span class="material-icon text-gray-400">
-                            calendar_today
-                        </span>
+                <button type="button"
+                    id="tab-{{ $key }}"
+                    role="tab"
+                    data-project-tab="{{ $key }}"
+                    aria-controls="panel-{{ $key }}"
+                    aria-selected="{{ $key === 'overview' ? 'true' : 'false' }}"
+                    class="project-tab {{ $key === 'overview' ? 'is-active' : '' }}">
 
-                        <div>
+                    <span class="material-icon text-lg">
+                        {{ $tab['icon'] }}
+                    </span>
 
-                            <p class="text-xs text-gray-500">
-                                Created
-                            </p>
+                    {{ $tab['label'] }}
 
-                            <p class="mt-1 text-sm font-medium text-gray-900">
+                </button>
 
-                                {{ $project->created_at?->format('F d, Y') }}
+            @endforeach
 
-                            </p>
+        </nav>
 
-                        </div>
+    </section>
 
-                    </div>
+    <!-- Overview Tab -->
+    <div id="panel-overview"
+        role="tabpanel"
+        aria-labelledby="tab-overview"
+        class="project-tab-panel"
+        data-project-panel="overview">
 
-                    <!-- Project Status -->
-                    <div class="flex items-start gap-3">
+        @include('components.project.overview')
 
-                        <span class="material-icon text-gray-400">
-                            info
-                        </span>
+    </div>
 
-                        <div>
+    <!-- Group Chat Tab -->
+    <div id="panel-chat"
+        role="tabpanel"
+        aria-labelledby="tab-chat"
+        class="project-tab-panel"
+        data-project-panel="chat"
+        hidden>
 
-                            <p class="text-xs text-gray-500">
-                                Project Status
-                            </p>
+        @include('components.project.chat')
 
-                            <span class="mt-1 inline-block rounded-md px-2 py-1 text-xs font-medium {{ $statusColor }}">
+    </div>
 
-                                {{ ucfirst($project->status) }}
+    <!-- Tasks Tab -->
+    <div id="panel-tasks"
+        role="tabpanel"
+        aria-labelledby="tab-tasks"
+        class="project-tab-panel"
+        data-project-panel="tasks"
+        hidden>
 
-                            </span>
+        @include('components.project.tasks')
 
-                        </div>
+    </div>
 
-                    </div>
+    <!-- Members Tab -->
+    <div id="panel-members"
+        role="tabpanel"
+        aria-labelledby="tab-members"
+        class="project-tab-panel"
+        data-project-panel="members"
+        hidden>
 
-                </div>
+        @include('components.project.members')
 
-            </section>
+    </div>
 
-        </aside>
+    <!-- Files Tab -->
+    <div id="panel-files"
+        role="tabpanel"
+        aria-labelledby="tab-files"
+        class="project-tab-panel"
+        data-project-panel="files"
+        hidden>
+
+        @include('components.project.files')
 
     </div>
 
 </div>
 
+<style>
+
+    /* Horizontal Tabs */
+    .project-tab {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 16px 4px;
+        border-bottom: 2px solid transparent;
+        color: #6b7280;
+        font-size: 14px;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition:
+            color 0.2s ease,
+            border-color 0.2s ease,
+            transform 0.2s ease;
+    }
+
+    .project-tab:hover {
+        color: #2563eb;
+    }
+
+    .project-tab:active {
+        transform: scale(0.97);
+    }
+
+    .project-tab.is-active {
+        color: #2563eb;
+        border-bottom-color: #3b82f6;
+        font-weight: 600;
+    }
+
+    /* Tab Content Animation */
+    .project-tab-panel[hidden] {
+        display: none;
+    }
+
+    .project-tab-panel.is-entering {
+        animation: projectTabEnter 0.22s ease-out both;
+    }
+
+    @keyframes projectTabEnter {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .project-tab,
+        .project-tab-panel {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+
+</style>
+
 <script>
+
+    // Horizontal Tab Navigation
+    const projectTabs = document.querySelectorAll('[data-project-tab]');
+    const projectPanels = document.querySelectorAll('[data-project-panel]');
+
+    function activateProjectTab(tabName) {
+
+        projectTabs.forEach(button => {
+
+            const isActive = button.dataset.projectTab === tabName;
+
+            button.classList.toggle('is-active', isActive);
+            button.setAttribute('aria-selected', String(isActive));
+
+        });
+
+        projectPanels.forEach(panel => {
+
+            const isActive = panel.dataset.projectPanel === tabName;
+
+            panel.hidden = !isActive;
+            panel.classList.remove('is-entering');
+
+            if (isActive) {
+
+                void panel.offsetWidth;
+
+                panel.classList.add('is-entering');
+
+            }
+
+        });
+
+    }
+
+    projectTabs.forEach(button => {
+
+        button.addEventListener('click', () => {
+
+            activateProjectTab(button.dataset.projectTab);
+
+        });
+
+    });
+
+    // Project Notification
     function showProjectNotice(message) {
+
         const notice = document.getElementById('project-notice');
 
         notice.textContent = message;
         notice.classList.remove('hidden');
+
     }
 
+    // Copy Workspace Link
     async function shareProject() {
+
         try {
+
             await navigator.clipboard.writeText(window.location.href);
 
-            showProjectNotice('Project link copied successfully!');
+            showProjectNotice(
+                'Workspace link copied. Only project members can access it.'
+            );
+
         } catch (error) {
-            showProjectNotice('Unable to copy the link. Please copy the URL manually.');
+
+            showProjectNotice(
+                'Unable to copy the link. Please copy the URL manually.'
+            );
+
         }
+
     }
+
 </script>
 
 @endsection

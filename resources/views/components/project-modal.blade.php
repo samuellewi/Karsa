@@ -2,13 +2,16 @@
 @props(['project'])
 
 @php
-    $memberCount = 1;
+    $memberCount = 1 + $project->members_count;
     $maxMembers = $project->max_members;
     $availableSlots = max(0, $maxMembers - $memberCount);
     $progress = min(100, ($memberCount / max(1, $maxMembers)) * 100);
 
     $isOwner = auth()->check()
         && auth()->id() == $project->user_id;
+
+    $isMember = auth()->check()
+        && $project->members->contains('id', auth()->id());
 
     $isFull = $memberCount >= $maxMembers;
 
@@ -222,11 +225,55 @@
 
                 </div>
 
+                <!-- Joined Project Members (NEW) -->
+                @foreach ($project->members as $member)
+
+                    <div class="mt-4 flex items-center gap-3">
+
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
+
+                            {{ mb_strtoupper(mb_substr($member->name, 0, 1)) }}
+
+                        </div>
+
+                        <div class="min-w-0 flex-1">
+
+                            <p class="truncate text-sm font-medium text-gray-900">
+                                {{ $member->name }}
+                            </p>
+
+                        </div>
+
+                        <span class="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-600">
+                            Member
+                        </span>
+
+                    </div>
+
+                @endforeach
+
+                <!-- Empty State (NEW) -->
+                @if ($project->members->isEmpty())
+
+                    <div class="mt-4 rounded-lg border border-dashed border-gray-200 p-4 text-center">
+
+                        <span class="material-icon text-2xl text-gray-300">
+                            groups
+                        </span>
+
+                        <p class="mt-1 text-xs text-gray-500">
+                            No other members have joined this project yet.
+                        </p>
+
+                    </div>
+
+                @endif
+
             </div>
 
         </div>
 
-        
+
             <!-- Modal Footer -->
             <div class="project-modal-footer">
 
@@ -260,6 +307,28 @@
 
                     </button>
 
+
+                    @elseif ($isMember)
+
+                        <!-- Open Project -->
+                        <a href="{{ route('projects.show', $project) }}"
+                            class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-600">
+
+                            <span class="material-icon">folder_open</span>
+                            Open Project
+
+                        </a>
+
+                        <!-- Leave Project -->
+                        <button type="button"
+                            onclick="openLeaveConfirmation({{ $project->id }})"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-3 text-sm font-semibold text-red-500 transition hover:bg-red-50 active:scale-95">
+
+                            <span class="material-icon">logout</span>
+                            Leave Project
+
+                        </button>
+
                 @elseif ($project->status === 'closed')
 
                     <button type="button"
@@ -292,14 +361,21 @@
 
                 @else
 
-                    <button type="button"
-                        onclick="alert('Join Project is coming soon.')"
-                        class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-500 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-600">
+                    <form action="{{ route('projects.join', $project) }}"
+                        method="POST"
+                        class="flex-1">
 
-                        <span class="material-icon">person_add</span>
-                        Join Project
+                        @csrf
 
-                    </button>
+                        <button type="submit"
+                            class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-600">
+
+                            <span class="material-icon">person_add</span>
+                            Join Project
+
+                        </button>
+
+                    </form>
 
                 @endif
 
@@ -367,6 +443,79 @@
                         class="w-full rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-600">
 
                         Delete Project
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+@endif
+
+
+<!-- Leave Project Confirmation -->
+@if ($isMember && !$isOwner)
+
+    <dialog id="leave-project-{{ $project->id }}"
+        class="project-modal delete-confirmation"
+        aria-labelledby="leave-title-{{ $project->id }}"
+        onclick="if (event.target === this) closeProjectModal(this)">
+
+        <div class="delete-confirmation-panel">
+
+            <!-- Leave Icon -->
+            <div class="delete-confirmation-icon">
+
+                <span class="material-icon">
+                    logout
+                </span>
+
+            </div>
+
+            <!-- Title -->
+            <h2 id="leave-title-{{ $project->id }}"
+                class="mt-4 text-lg font-bold text-gray-900">
+
+                Leave Project?
+
+            </h2>
+
+            <!-- Warning Message -->
+            <p class="mt-2 break-words text-sm leading-relaxed text-gray-500">
+
+                Are you sure you want to leave
+                <strong>{{ $project->title }}</strong>?
+                You will no longer have access to the project workspace.
+
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="mt-6 flex gap-3">
+
+                <button type="button"
+                    autofocus
+                    onclick="closeProjectModal(this.closest('dialog'))"
+                    class="flex-1 rounded-lg border border-gray-200 px-4 py-3 text-sm font-medium text-gray-600 transition hover:bg-gray-50">
+
+                    Cancel
+
+                </button>
+
+                <form action="{{ route('projects.leave', $project) }}"
+                    method="POST"
+                    class="flex-1">
+
+                    @csrf
+                    @method('DELETE')
+
+                    <button type="submit"
+                        class="w-full rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-600">
+
+                        Leave Project
 
                     </button>
 

@@ -290,7 +290,7 @@
                 </label>
 
                 <input type="number"
-                    id="max-members"
+                    min="{{ $isEdit ? 1 + $project->members()->count() : 1 }}"
                     name="max_members"
                     min="1"
                     max="10"

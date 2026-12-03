@@ -5,62 +5,85 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class ProjectController extends Controller
 {
     // Menampilkan seluruh project
-    
     public function index(Request $request)
     {
-    $validated = $request->validate([
-        'status' => 'nullable|in:all,open,recruiting,closed',
-        'category' => 'nullable|in:all,programming,business,design,analytics,others',
-        'sort' => 'nullable|in:latest,oldest,az,za',
-    ]);
+        $validated = $request->validate([
+            'scope' => 'nullable|in:all,mine,joined',
+            'status' => 'nullable|in:all,open,recruiting,closed',
+            'category' => 'nullable|in:all,programming,business,design,analytics,others',
+            'sort' => 'nullable|in:latest,oldest,az,za',
+        ]);
 
-    $status = $validated['status'] ?? 'all';
-    $category = $validated['category'] ?? 'all';
-    $sort = $validated['sort'] ?? 'latest';
+        $scope = $validated['scope'] ?? 'all';
+        $status = $validated['status'] ?? 'all';
+        $category = $validated['category'] ?? 'all';
+        $sort = $validated['sort'] ?? 'latest';
 
-    $query = Project::with('user');
+        $userId = $request->user()?->id;
 
-    // Filter berdasarkan status
-    if ($status !== 'all') {
-        $query->where('status', $status);
-    }
+        // My Projects dan Joined Projects membutuhkan login
+        if ($scope !== 'all' && !$userId) {
+            return redirect()->route('login');
+        }
 
-    // Filter berdasarkan kategori
-    if ($category !== 'all') {
-        $query->where('category', $category);
-    }
+        $query = Project::with(['user', 'members'])
+            ->withCount('members');
 
-    // Mengurutkan project
-    switch ($sort) {
-        case 'oldest':
-            $query->oldest();
-            break;
+        // Filter berdasarkan kepemilikan project
+        if ($scope === 'mine') {
+            $query->where('user_id', $userId);
+        }
 
-        case 'az':
-            $query->orderBy('title', 'asc');
-            break;
+        // Filter berdasarkan membership
+        if ($scope === 'joined') {
+            $query->whereHas('members', function ($query) use ($userId) {
+                $query->where('users.id', $userId);
+            });
+        }
 
-        case 'za':
-            $query->orderBy('title', 'desc');
-            break;
+        // Filter berdasarkan status
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        }
 
-        default:
-            $query->latest();
-            break;
-    }
+        // Filter berdasarkan kategori
+        if ($category !== 'all') {
+            $query->where('category', $category);
+        }
 
-    $projects = $query->get();
+        // Mengurutkan project
+        switch ($sort) {
+            case 'oldest':
+                $query->oldest();
+                break;
 
-    return view('page.projects', compact(
-        'projects',
-        'status',
-        'category',
-        'sort'
-    ));
+            case 'az':
+                $query->orderBy('title', 'asc');
+                break;
+
+            case 'za':
+                $query->orderBy('title', 'desc');
+                break;
+
+            default:
+                $query->latest();
+                break;
+        }
+
+        $projects = $query->get();
+
+        return view('page.projects', compact(
+            'projects',
+            'scope',
+            'status',
+            'category',
+            'sort'
+        ));
     }
 
     // Menampilkan form Create Project
@@ -107,9 +130,29 @@ class ProjectController extends Controller
     }
 
     // Menampilkan detail project berdasarkan ID
-    public function show(Project $project)
+    public function show(Request $request, Project $project)
     {
-        $project->load('user');
+        $userId = $request->user()?->id;
+
+        $isOwner = $userId !== null
+            && $project->user_id == $userId;
+
+        $isMember = $userId !== null
+            && $project->members()
+                ->where('users.id', $userId)
+                ->exists();
+
+        abort_unless($isOwner || $isMember, 403);
+
+        $project->load(['user', 'members']);
+
+        $project->loadCount([
+            'members',
+            'tasks',
+            'tasks as completed_tasks_count' => function ($query) {
+                $query->where('status', 'done');
+            },
+        ]);
 
         return view('page.project-detail', compact('project'));
     }
@@ -144,29 +187,68 @@ class ProjectController extends Controller
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        $oldThumbnail = $project->thumbnail;
-        $thumbnailPath = $oldThumbnail;
+        $newThumbnail = null;
+        $oldThumbnail = null;
 
-        // Upload thumbnail baru jika pengguna memilih gambar
-        if ($request->hasFile('thumbnail')) {
-            $thumbnailPath = $request->file('thumbnail')
-                ->store('projects', 'public');
+        try {
+            DB::transaction(function () use (
+                $request,
+                $project,
+                $validated,
+                &$newThumbnail,
+                &$oldThumbnail
+            ) {
+                $project = Project::query()
+                    ->lockForUpdate()
+                    ->findOrFail($project->id);
 
-            abort_if(!$thumbnailPath, 500, 'Thumbnail upload failed.');
+                // Menghitung anggota termasuk owner
+                $memberCount = 1 + $project->members()->count();
+
+                // Validasi kapasitas anggota
+                if ($validated['max_members'] < $memberCount) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'max_members' =>
+                            "Maximum members cannot be less than the current number of members ({$memberCount}).",
+                    ]);
+                }
+
+                $oldThumbnail = $project->thumbnail;
+                $thumbnailPath = $oldThumbnail;
+
+                // Upload thumbnail baru jika tersedia
+                if ($request->hasFile('thumbnail')) {
+                    $newThumbnail = $request->file('thumbnail')
+                        ->store('projects', 'public');
+
+                    abort_if(!$newThumbnail, 500, 'Thumbnail upload failed.');
+
+                    $thumbnailPath = $newThumbnail;
+                }
+
+                // Update project
+                $project->update([
+                    'title' => $validated['project_name'],
+                    'description' => $validated['description'],
+                    'category' => $validated['category'],
+                    'skills' => $validated['skills'] ?? [],
+                    'max_members' => $validated['max_members'],
+                    'status' => $validated['status'],
+                    'thumbnail' => $thumbnailPath,
+                ]);
+            });
+
+        } catch (\Throwable $e) {
+
+            if ($newThumbnail) {
+                Storage::disk('public')->delete($newThumbnail);
+            }
+
+            throw $e;
         }
 
-        $project->update([
-            'title' => $validated['project_name'],
-            'description' => $validated['description'],
-            'category' => $validated['category'],
-            'skills' => $validated['skills'] ?? [],
-            'max_members' => $validated['max_members'],
-            'status' => $validated['status'],
-            'thumbnail' => $thumbnailPath,
-        ]);
-
-        // Hapus thumbnail lokal lama setelah update berhasil
-        if ($oldThumbnail && $oldThumbnail !== $thumbnailPath) {
+        // Hapus thumbnail lama setelah update berhasil
+        if ($newThumbnail && $oldThumbnail) {
             Storage::disk('public')->delete($oldThumbnail);
         }
 
@@ -174,7 +256,6 @@ class ProjectController extends Controller
             ->route('projects.index')
             ->with('success', 'Project updated successfully!');
     }
-    
 
     // Menghapus project
     public function destroy(Request $request, Project $project)
@@ -197,4 +278,107 @@ class ProjectController extends Controller
             ->route('projects.index')
             ->with('success', 'Project deleted successfully!');
     }
+
+
+    // Bergabung ke project
+    public function join(Request $request, Project $project)
+    {
+        $userId = $request->user()->id;
+
+        return DB::transaction(function () use ($project, $userId) {
+
+            $project = Project::query()
+                ->lockForUpdate()
+                ->findOrFail($project->id);
+
+            // Owner tidak perlu join project sendiri
+            if ($project->user_id == $userId) {
+                return redirect()
+                    ->route('projects.index')
+                    ->with('error', 'You already own this project.');
+            }
+
+            // Mencegah duplicate membership
+            if ($project->members()->where('users.id', $userId)->exists()) {
+                return redirect()
+                    ->route('projects.index')
+                    ->with('error', 'You have already joined this project.');
+            }
+
+            // Memeriksa status project
+            if (!in_array($project->status, ['open', 'recruiting'], true)) {
+                return redirect()
+                    ->route('projects.index')
+                    ->with('error', 'This project is not accepting new members.');
+            }
+
+            // Menghitung anggota termasuk owner
+            $memberCount = 1 + $project->members()->count();
+
+            // Memeriksa kapasitas project
+            if ($memberCount >= $project->max_members) {
+                return redirect()
+                    ->route('projects.index')
+                    ->with('error', 'This project is already full.');
+            }
+
+            // Menyimpan membership ke Supabase
+            $project->members()->attach($userId);
+
+            return redirect()
+                ->route('projects.index')
+                ->with('success', 'You have successfully joined the project!');
+        });
+    }
+
+    // Keluar dari project
+    public function leave(Request $request, Project $project)
+    {
+        $userId = $request->user()->id;
+
+        return DB::transaction(function () use ($project, $userId) {
+
+            $project = Project::query()
+                ->lockForUpdate()
+                ->findOrFail($project->id);
+
+            // Prevent owner from leaving
+            if ($project->user_id == $userId) {
+
+                return redirect()
+                    ->route('projects.index')
+                    ->with('error', 'The project owner cannot leave the project.');
+
+            }
+
+            // Check existing membership
+            $isMember = $project->members()
+                ->where('users.id', $userId)
+                ->exists();
+
+            if (!$isMember) {
+
+                return redirect()
+                    ->route('projects.index')
+                    ->with('error', 'You are not a member of this project.');
+
+            }
+
+            // Unassign tasks from leaving member
+            $project->tasks()
+                ->where('assigned_to', $userId)
+                ->update([
+                    'assigned_to' => null,
+                ]);
+
+            // Remove project membership
+            $project->members()->detach($userId);
+
+            return redirect()
+                ->route('projects.index')
+                ->with('success', 'You have successfully left the project.');
+
+        });
+    }
+
 }

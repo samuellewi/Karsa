@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectMessageController;
+use App\Http\Controllers\ProjectTaskController;
 
 // PUBLIC PAGES
 Route::get('/', function () {
@@ -77,10 +79,73 @@ Route::middleware('auth')->group(function () {
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])
         ->whereNumber('project')
         ->name('projects.destroy');
+
+    // Join Project
+    Route::post('/projects/{project}/join', [ProjectController::class, 'join'])
+        ->whereNumber('project')
+        ->name('projects.join');
+
+    // Leave Project
+    Route::delete('/projects/{project}/leave', [ProjectController::class, 'leave'])
+        ->whereNumber('project')
+        ->name('projects.leave');
+
+    // Project Group Chat
+    Route::middleware('auth')->group(function () {
+
+    // Get Project Messages
+    Route::get('/projects/{project}/messages',
+        [ProjectMessageController::class, 'index'])
+        ->whereNumber('project')
+        ->name('projects.messages.index');
+
+    // Send Project Message
+    Route::post('/projects/{project}/messages',
+        [ProjectMessageController::class, 'store'])
+        ->whereNumber('project')
+        ->middleware('throttle:30,1')
+        ->name('projects.messages.store');
+
+    // Project Task Management
+    Route::middleware('auth')->group(function () {
+
+        // Get Project Tasks
+        Route::get('/projects/{project}/tasks',
+            [ProjectTaskController::class, 'index'])
+            ->whereNumber('project')
+            ->name('projects.tasks.index');
+
+        // Create Task
+        Route::post('/projects/{project}/tasks',
+            [ProjectTaskController::class, 'store'])
+            ->whereNumber('project')
+            ->name('projects.tasks.store');
+
+        // Update Task
+        Route::put('/projects/{project}/tasks/{task}',
+            [ProjectTaskController::class, 'update'])
+            ->whereNumber(['project', 'task'])
+            ->name('projects.tasks.update');
+
+        // Update Task Status
+        Route::patch('/projects/{project}/tasks/{task}/status',
+            [ProjectTaskController::class, 'updateStatus'])
+            ->whereNumber(['project', 'task'])
+            ->name('projects.tasks.status');
+
+        // Delete Task
+        Route::delete('/projects/{project}/tasks/{task}',
+            [ProjectTaskController::class, 'destroy'])
+            ->whereNumber(['project', 'task'])
+            ->name('projects.tasks.destroy');
+
+        });
+    });
 });
 
 // PROJECT DETAIL
 Route::get('/projects/{project}', [ProjectController::class, 'show'])
+    ->middleware('auth')
     ->whereNumber('project')
     ->name('projects.show');
 

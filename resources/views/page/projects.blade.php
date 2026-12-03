@@ -58,31 +58,43 @@
 
         @endif
 
-        
-<!-- Navigation and Filter -->
-<div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+            @if (session('error'))
 
-    <!-- Status Navigation -->
-    <div class="flex flex-wrap items-center gap-2">
+                <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+
+                    {{ session('error') }}
+
+                </div>
+
+        @endif
+
+
+    <!-- Project Scope Navigation -->
+    <div class="mt-6 flex flex-wrap items-center gap-6 border-b border-gray-200">
 
         @foreach ([
-            'all' => 'All Projects',
-            'open' => 'Open',
-            'recruiting' => 'Recruiting',
-            'closed' => 'Closed'
-        ] as $value => $label)
+            'all' => ['label' => 'All Projects', 'icon' => 'dashboard'],
+            'mine' => ['label' => 'My Projects', 'icon' => 'folder_special'],
+            'joined' => ['label' => 'Joined Projects', 'icon' => 'groups']
+        ] as $value => $item)
 
             <a href="{{ route('projects.index', [
-                    'status' => $value,
+                    'scope' => $value,
+                    'status' => $status,
                     'category' => $category,
                     'sort' => $sort
                 ]) }}"
-                class="rounded-md px-3 py-2 text-xs font-medium transition duration-200
-                    {{ $status === $value
-                        ? 'bg-blue-500 text-white'
-                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-blue-600' }}">
 
-                {{ $label }}
+                class="project-scope-tab inline-flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-medium transition duration-200
+                    {{ $scope === $value
+                        ? 'border-blue-500 text-blue-600'
+                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-900' }}">
+
+                <span class="material-icon text-base">
+                    {{ $item['icon'] }}
+                </span>
+
+                {{ $item['label'] }}
 
             </a>
 
@@ -90,317 +102,351 @@
 
     </div>
 
-    <!-- Filter Dropdown -->
-    <div class="relative">
+    <!-- Navigation and Filter -->
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
 
-        <button type="button"
-            id="project-filter-button"
-            aria-controls="project-filter-dropdown"
-            aria-expanded="false"
-            onclick="toggleProjectFilter()"
-            class="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:border-blue-300 hover:bg-blue-50">
+        <!-- Status Navigation -->
+        <div class="flex flex-wrap items-center gap-2">
 
-            <span class="material-icon text-base">
-                filter_list
-            </span>
+            @foreach ([
+                'all' => 'All Status',
+                'open' => 'Open',
+                'recruiting' => 'Recruiting',
+                'closed' => 'Closed'
+            ] as $value => $label)
 
-            Filter
+                <a href="{{ route('projects.index', [
+                        'scope' => $scope,
+                        'status' => $value,
+                        'category' => $category,
+                        'sort' => $sort
+                    ]) }}"
+                    class="rounded-md px-3 py-2 text-xs font-medium transition duration-200
+                        {{ $status === $value
+                            ? 'bg-blue-500 text-white'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-blue-600' }}">
 
-            @if ($category !== 'all' || $sort !== 'latest')
-                <span class="h-2 w-2 rounded-full bg-blue-500"></span>
-            @endif
+                    {{ $label }}
 
-            <span id="project-filter-arrow"
-                class="material-icon text-base">
-                expand_more
-            </span>
+                </a>
 
-        </button>
-
-        <!-- Dropdown Content -->
-        <div id="project-filter-dropdown"
-            class="project-filter-dropdown"
-            hidden>
-
-            <form action="{{ route('projects.index') }}"
-                method="GET">
-
-                <input type="hidden"
-                    name="status"
-                    value="{{ $status }}">
-
-                <!-- Filter Header -->
-                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-
-                    <h3 class="text-sm font-semibold text-gray-900">
-                        Filter Projects
-                    </h3>
-
-                    <button type="button"
-                        aria-label="Close filters"
-                        onclick="closeProjectFilter()"
-                        class="text-gray-400 hover:text-gray-700">
-
-                        <span class="material-icon text-base">
-                            close
-                        </span>
-
-                    </button>
-
-                </div>
-
-                <!-- Category -->
-                <div class="mt-4">
-
-                    <label for="filter-category"
-                        class="mb-2 block text-xs font-semibold text-gray-700">
-
-                        Category
-
-                    </label>
-
-                    <select name="category"
-                        id="filter-category"
-                        class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500">
-
-                        @foreach ([
-                            'all' => 'All Categories',
-                            'programming' => 'Programming',
-                            'business' => 'Business',
-                            'design' => 'Design',
-                            'analytics' => 'Analytics',
-                            'others' => 'Others'
-                        ] as $value => $label)
-
-                            <option value="{{ $value }}"
-                                @selected($category === $value)>
-
-                                {{ $label }}
-
-                            </option>
-
-                        @endforeach
-
-                    </select>
-
-                </div>
-
-                <!-- Sort By -->
-                <div class="mt-5">
-
-                    <p class="mb-3 text-xs font-semibold text-gray-700">
-                        Sort By
-                    </p>
-
-                    <div class="space-y-3">
-
-                        @foreach ([
-                            'latest' => 'Newest First',
-                            'oldest' => 'Oldest First',
-                            'az' => 'Name (A-Z)',
-                            'za' => 'Name (Z-A)'
-                        ] as $value => $label)
-
-                            <label class="flex cursor-pointer items-center gap-3 text-sm text-gray-600">
-
-                                <input type="radio"
-                                    name="sort"
-                                    value="{{ $value }}"
-                                    @checked($sort === $value)
-                                    class="accent-blue-500">
-
-                                {{ $label }}
-
-                            </label>
-
-                        @endforeach
-
-                    </div>
-
-                </div>
-
-                <!-- Filter Actions -->
-                <div class="mt-5 flex gap-2 border-t border-gray-100 pt-4">
-
-                    <a href="{{ route('projects.index', [
-                            'status' => $status
-                        ]) }}"
-                        class="flex-1 rounded-lg border border-gray-200 px-3 py-2.5 text-center text-xs font-medium text-gray-600 transition hover:bg-gray-50">
-
-                        Reset
-
-                    </a>
-
-                    <button type="submit"
-                        class="flex-1 rounded-lg bg-blue-500 px-3 py-2.5 text-xs font-medium text-white transition hover:bg-blue-600">
-
-                        Apply Filters
-
-                    </button>
-
-                </div>
-
-            </form>
+            @endforeach
 
         </div>
 
-    </div>
+        <!-- Filter Dropdown -->
+        <div class="relative">
 
-</div>
+            <button type="button"
+                id="project-filter-button"
+                aria-controls="project-filter-dropdown"
+                aria-expanded="false"
+                onclick="toggleProjectFilter()"
+                class="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:border-blue-300 hover:bg-blue-50">
 
-<!-- Project Results -->
-<div class="mt-4 text-xs text-gray-500">
+                <span class="material-icon text-base">
+                    filter_list
+                </span>
 
-    Showing {{ $projects->count() }}
-    {{ $projects->count() === 1 ? 'project' : 'projects' }}
+                Filter
 
-</div>
+                @if ($category !== 'all' || $sort !== 'latest')
+                    <span class="h-2 w-2 rounded-full bg-blue-500"></span>
+                @endif
 
-        <!-- Project Grid -->
-        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <span id="project-filter-arrow"
+                    class="material-icon text-base">
+                    expand_more
+                </span>
 
-            @forelse ($projects as $project)
+            </button>
 
-                <a href="{{ route('projects.show', $project) }}"
-                    onclick="event.preventDefault(); document.getElementById('project-modal-{{ $project->id }}').showModal();"
-                    class="group block cursor-pointer overflow-hidden rounded-lg border border-gray-200 bg-white transition duration-200 hover:-translate-y-1 hover:border-blue-300 hover:shadow-md">
+            <!-- Dropdown Content -->
+            <div id="project-filter-dropdown"
+                class="project-filter-dropdown"
+                hidden>
 
-                    <!-- Thumbnail -->
-                    <div class="relative h-24 overflow-hidden bg-gray-100">
+                <form action="{{ route('projects.index') }}"
+                    method="GET">
 
-                        @if ($project->thumbnail && file_exists(public_path('storage/' . $project->thumbnail)))
+                    <input type="hidden"
+                        name="scope"
+                        value="{{ $scope }}">
 
-                            <img src="{{ asset('storage/' . $project->thumbnail) }}"
-                                alt="{{ $project->title }}"
-                                class="h-full w-full object-cover">
+                    <!-- Filter Header -->
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
 
-                        @else
+                        <h3 class="text-sm font-semibold text-gray-900">
+                            Filter Projects
+                        </h3>
 
-                            <div class="flex h-full items-center justify-center bg-blue-50 text-blue-300">
+                        <button type="button"
+                            aria-label="Close filters"
+                            onclick="closeProjectFilter()"
+                            class="text-gray-400 hover:text-gray-700">
 
-                                <span class="material-icon text-4xl">
-                                    image
-                                </span>
+                            <span class="material-icon text-base">
+                                close
+                            </span>
 
-                            </div>
-
-                        @endif
-
-                        <!-- Project Status -->
-                        <span class="absolute right-2 top-2 rounded-md px-2 py-1 text-[10px] font-semibold
-                            {{ match ($project->status) {
-                                'recruiting' => 'bg-green-100 text-green-700',
-                                'open' => 'bg-blue-100 text-blue-700',
-                                'closed' => 'bg-gray-100 text-gray-600',
-                                default => 'bg-gray-100 text-gray-600',
-                            } }}">
-
-                            {{ ucfirst($project->status) }}
-
-                        </span>
+                        </button>
 
                     </div>
 
-                    <!-- Project Information -->
-                    <div class="p-3">
+                    <!-- Category -->
+                    <div class="mt-4">
 
-                        <h2 class="truncate text-sm font-bold text-gray-900 transition group-hover:text-blue-600">
+                        <label for="filter-category"
+                            class="mb-2 block text-xs font-semibold text-gray-700">
 
-                            {{ $project->title }}
+                            Category
 
-                        </h2>
+                        </label>
 
-                        <p class="mt-1 line-clamp-3 h-12 text-xs leading-4 text-gray-500">
+                        <select name="category"
+                            id="filter-category"
+                            class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500">
 
-                            {{ $project->description }}
+                            @foreach ([
+                                'all' => 'All Categories',
+                                'programming' => 'Programming',
+                                'business' => 'Business',
+                                'design' => 'Design',
+                                'analytics' => 'Analytics',
+                                'others' => 'Others'
+                            ] as $value => $label)
 
+                                <option value="{{ $value }}"
+                                    @selected($category === $value)>
+
+                                    {{ $label }}
+
+                                </option>
+
+                            @endforeach
+
+                        </select>
+
+                    </div>
+
+                    <!-- Sort By -->
+                    <div class="mt-5">
+
+                        <p class="mb-3 text-xs font-semibold text-gray-700">
+                            Sort By
                         </p>
 
-                        <!-- Required Skills -->
-                        <div class="mt-2 flex flex-wrap gap-1.5">
+                        <div class="space-y-3">
 
-                            @foreach ($project->skills ?? [] as $skill)
+                            @foreach ([
+                                'latest' => 'Newest First',
+                                'oldest' => 'Oldest First',
+                                'az' => 'Name (A-Z)',
+                                'za' => 'Name (Z-A)'
+                            ] as $value => $label)
 
-                                <span class="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-500">
+                                <label class="flex cursor-pointer items-center gap-3 text-sm text-gray-600">
 
-                                    {{ $skill }}
+                                    <input type="radio"
+                                        name="sort"
+                                        value="{{ $value }}"
+                                        @checked($sort === $value)
+                                        class="accent-blue-500">
 
-                                </span>
+                                    {{ $label }}
+
+                                </label>
 
                             @endforeach
 
                         </div>
 
-                        <!-- Project Owner -->
-                        <div class="mt-3 flex items-center gap-2">
+                    </div>
 
-                            <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-blue-600">
+                    <!-- Filter Actions -->
+                    <div class="mt-5 flex gap-2 border-t border-gray-100 pt-4">
 
-                                <span class="material-icon text-sm">
-                                    person
-                                </span>
+                        <a href="{{ route('projects.index', [
+                                'scope' => $scope,
+                                'status' => $status
+                            ]) }}"
+                            class="flex-1 rounded-lg border border-gray-200 px-3 py-2.5 text-center text-xs font-medium text-gray-600 transition hover:bg-gray-50">
 
-                            </div>
+                            Reset
 
-                            <div class="min-w-0">
+                        </a>
 
-                                <p class="truncate text-[11px] font-medium text-gray-700">
+                        <button type="submit"
+                            class="flex-1 rounded-lg bg-blue-500 px-3 py-2.5 text-xs font-medium text-white transition hover:bg-blue-600">
 
-                                    {{ $project->user?->name ?? 'Unknown user' }}
+                            Apply Filters
 
-                                </p>
-
-                                <p class="text-[10px] text-gray-400">
-                                    Project Owner
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        <!-- Maximum Members -->
-                        <div class="mt-3 flex items-center gap-1.5 text-[11px] text-gray-500">
-
-                            <span class="material-icon text-sm">
-                                groups
-                            </span>
-
-                            Max. {{ $project->max_members }} members
-
-                        </div>
-
-                        <!-- Project Footer -->
-                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-[10px] text-gray-500">
-
-                            <div class="flex items-center gap-1">
-
-                                <span class="material-icon text-sm">
-
-                                    {{ $categoryIcons[$project->category] ?? 'folder' }}
-
-                                </span>
-
-                                {{ ucfirst($project->category) }}
-
-                            </div>
-
-                            <div class="flex items-center gap-1">
-
-                                <span class="material-icon text-sm">
-                                    schedule
-                                </span>
-
-                                {{ $project->created_at?->diffForHumans() }}
-
-                            </div>
-
-                        </div>
+                        </button>
 
                     </div>
 
-                </a>
+                </form>
 
-            @empty
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Project Results -->
+    <div class="mt-4 text-xs text-gray-500">
+
+        Showing {{ $projects->count() }}
+        {{ $projects->count() === 1 ? 'project' : 'projects' }}
+
+    </div>
+
+            <!-- Project Grid -->
+            <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+                @forelse ($projects as $project)
+
+                    <a href="{{ route('projects.show', $project) }}"
+                        onclick="event.preventDefault(); document.getElementById('project-modal-{{ $project->id }}').showModal();"
+                        class="group block cursor-pointer overflow-hidden rounded-lg border border-gray-200 bg-white transition duration-200 hover:-translate-y-1 hover:border-blue-300 hover:shadow-md">
+
+                        <!-- Thumbnail -->
+                        <div class="relative h-24 overflow-hidden bg-gray-100">
+
+                            @if ($project->thumbnail && file_exists(public_path('storage/' . $project->thumbnail)))
+
+                                <img src="{{ asset('storage/' . $project->thumbnail) }}"
+                                    alt="{{ $project->title }}"
+                                    class="h-full w-full object-cover">
+
+                            @else
+
+                                <div class="flex h-full items-center justify-center bg-blue-50 text-blue-300">
+
+                                    <span class="material-icon text-4xl">
+                                        image
+                                    </span>
+
+                                </div>
+
+                            @endif
+
+                            <!-- Project Status -->
+                            <span class="absolute right-2 top-2 rounded-md px-2 py-1 text-[10px] font-semibold
+                                {{ match ($project->status) {
+                                    'recruiting' => 'bg-green-100 text-green-700',
+                                    'open' => 'bg-blue-100 text-blue-700',
+                                    'closed' => 'bg-gray-100 text-gray-600',
+                                    default => 'bg-gray-100 text-gray-600',
+                                } }}">
+
+                                {{ ucfirst($project->status) }}
+
+                            </span>
+
+                        </div>
+
+                        <!-- Project Information -->
+                        <div class="p-3">
+
+                            <h2 class="truncate text-sm font-bold text-gray-900 transition group-hover:text-blue-600">
+
+                                {{ $project->title }}
+
+                            </h2>
+
+                            <p class="mt-1 line-clamp-3 h-12 text-xs leading-4 text-gray-500">
+
+                                {{ $project->description }}
+
+                            </p>
+
+                            <!-- Required Skills -->
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+
+                                @foreach ($project->skills ?? [] as $skill)
+
+                                    <span class="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-500">
+
+                                        {{ $skill }}
+
+                                    </span>
+
+                                @endforeach
+
+                            </div>
+
+                            <!-- Project Owner -->
+                            <div class="mt-3 flex items-center gap-2">
+
+                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-blue-600">
+
+                                    <span class="material-icon text-sm">
+                                        person
+                                    </span>
+
+                                </div>
+
+                                <div class="min-w-0">
+
+                                    <p class="truncate text-[11px] font-medium text-gray-700">
+
+                                        {{ $project->user?->name ?? 'Unknown user' }}
+
+                                    </p>
+
+                                    <p class="text-[10px] text-gray-400">
+                                        Project Owner
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <!-- Maximum Members -->
+                            <div class="mt-3 flex items-center gap-1.5 text-[11px] text-gray-500">
+
+                                <span class="material-icon text-sm">
+                                    groups
+                                </span>
+
+                                {{ 1 + $project->members_count }}/{{ $project->max_members }} members
+
+                            </div>
+
+                            <!-- Project Footer -->
+                            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-[10px] text-gray-500">
+
+                                <div class="flex items-center gap-1">
+
+                                    <span class="material-icon text-sm">
+
+                                        {{ $categoryIcons[$project->category] ?? 'folder' }}
+
+                                    </span>
+
+                                    {{ ucfirst($project->category) }}
+
+                                </div>
+
+                                <div class="flex items-center gap-1">
+
+                                    <span class="material-icon text-sm">
+                                        schedule
+                                    </span>
+
+                                    {{ $project->created_at?->diffForHumans() }}
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </a>
+
+                @empty
+
 
                 <!-- Empty State -->
                 <div class="col-span-full flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-white px-6 py-16 text-center">
@@ -408,38 +454,78 @@
                     <div class="flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-blue-500">
 
                         <span class="material-icon text-4xl">
-                            folder_open
+                            {{ $scope === 'joined' ? 'groups' : 'folder_open' }}
                         </span>
 
                     </div>
 
+                    <!-- Empty State Title -->
                     <h2 class="mt-4 text-lg font-semibold text-gray-900">
-                        {{ $status !== 'all' || $category !== 'all'
-                            ? 'No matching projects'
-                            : 'No projects yet' }}
+
+                        {{ match (true) {
+                            $status !== 'all' || $category !== 'all' => 'No matching projects',
+                            $scope === 'mine' => 'You have no projects yet',
+                            $scope === 'joined' => 'No joined projects yet',
+                            default => 'No projects yet',
+                        } }}
+
                     </h2>
 
+                    <!-- Empty State Description -->
                     <p class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500">
-                        {{ $status !== 'all' || $category !== 'all'
-                            ? 'Try changing your filters to find other projects.'
-                            : 'Be the first to create a project and start collaborating with other students.' }}
+
+                        {{ match (true) {
+                            $status !== 'all' || $category !== 'all' => 'Try changing your filters to find other projects.',
+                            $scope === 'mine' => 'Create your first project and start collaborating with other students.',
+                            $scope === 'joined' => 'Explore available projects and join a team to start collaborating.',
+                            default => 'Be the first to create a project and start collaborating with other students.',
+                        } }}
+
                     </p>
 
-                    <a href="{{ route('projects.create') }}"
-                        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-600">
+                    <!-- Empty State Action -->
+                    @if ($status !== 'all' || $category !== 'all')
 
-                        <span class="material-icon">add</span>
-                        Create Project
+                        <a href="{{ route('projects.index', [
+                                'scope' => $scope,
+                                'sort' => $sort
+                            ]) }}"
+                            class="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-600">
 
-                    </a>
+                            <span class="material-icon">filter_list_off</span>
+                            Reset Filters
+
+                        </a>
+
+                    @elseif ($scope === 'joined')
+
+                        <a href="{{ route('projects.index') }}"
+                            class="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-600">
+
+                            <span class="material-icon">explore</span>
+                            Explore Projects
+
+                        </a>
+
+                    @else
+
+                        <a href="{{ route('projects.create') }}"
+                            class="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-600">
+
+                            <span class="material-icon">add</span>
+                            Create Project
+
+                        </a>
+
+                    @endif
 
                 </div>
 
-            @endforelse
+                @endforelse
 
-        </div>
+            </div>
 
-    </section>
+        </section>
 
     <!-- Right Sidebar -->
     <aside class="hidden space-y-4 xl:block">
@@ -454,10 +540,10 @@
 
 </div>
 
-<!-- Project Modals -->
-@foreach ($projects as $project)
-    <x-project-modal :project="$project" />
-@endforeach
+    <!-- Project Modals -->
+    @foreach ($projects as $project)
+        <x-project-modal :project="$project" />
+    @endforeach
 
 <style>
     .project-modal {
@@ -754,6 +840,23 @@
             transition: none;
         }
     }
+
+    /* Project Scope Tab Animation */
+    .project-scope-tab {
+        transition: color 0.2s ease,
+                    border-color 0.2s ease,
+                    transform 0.2s ease;
+    }
+
+    .project-scope-tab:active {
+        transform: scale(0.97);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .project-scope-tab {
+            transition: none;
+        }
+    }
 </style>
 
 
@@ -874,6 +977,17 @@
     function openDeleteConfirmation(projectId) {
         const confirmation = document.getElementById(
             `delete-project-${projectId}`
+        );
+
+        if (confirmation && !confirmation.open) {
+            confirmation.showModal();
+        }
+    }
+
+    // Leave Confirmation (NEW)
+    function openLeaveConfirmation(projectId) {
+        const confirmation = document.getElementById(
+            `leave-project-${projectId}`
         );
 
         if (confirmation && !confirmation.open) {

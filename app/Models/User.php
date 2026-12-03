@@ -82,4 +82,39 @@ class User extends Authenticatable
         return $this->belongsToMany(Post::class, 'bookmarks')
             ->withTimestamps();
     }
+
+    // Relationship with Project
+    public function projects()
+    {
+        return $this->hasMany(Project::class);
+    }
+
+    // Project yang diikuti oleh user
+    public function joinedProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Project::class,
+            'project_members',
+            'user_id',
+            'project_id'
+        )->withTimestamps();
+    }
+
+    // Relationship to Project Messages
+    public function projectMessages(): HasMany
+    {
+        return $this->hasMany(ProjectMessage::class);
+    }
+
+    // Relationship to Created Project Tasks
+    public function createdProjectTasks(): HasMany
+    {
+        return $this->hasMany(ProjectTask::class, 'created_by');
+    }
+
+    // Relationship to Assigned Project Tasks
+    public function assignedProjectTasks(): HasMany
+    {
+        return $this->hasMany(ProjectTask::class, 'assigned_to');
+    }
 }

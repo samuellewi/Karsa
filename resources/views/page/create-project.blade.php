@@ -1,9 +1,16 @@
-
 @extends('layout.focus')
 
-@section('title', 'Create Project | Karsa')
+@section('title', isset($project) ? 'Edit Project | Karsa' : 'Create Project | Karsa')
 
 @section('content')
+
+@php
+    $isEdit = isset($project);
+    $currentThumbnail = $isEdit ? $project->thumbnail : null;
+    $hasCurrentThumbnail = $currentThumbnail && file_exists(public_path('storage/' . $currentThumbnail));
+    $initialSkills = old('skills', session()->hasOldInput() ? [] : ($project->skills ?? []));
+    $initialSkills = is_array($initialSkills) ? array_values(array_filter($initialSkills, 'is_string')) : [];
+@endphp
 
 <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
 
@@ -17,14 +24,34 @@
         </a>
 
         <h1 class="text-3xl font-bold tracking-tight text-gray-900">
-            Create a <span class="text-blue-600">project.</span>
+            {{ $isEdit ? 'Edit your' : 'Create a' }} <span class="text-blue-600">project.</span>
         </h1>
 
         <p class="mt-2 text-sm leading-relaxed text-gray-500">
-            Bring your ideas to life and find the right people to build with.
+            {{ $isEdit ? 'Update your project information and collaboration preferences.' : 'Bring your ideas to life and find the right people to build with.' }}
         </p>
 
     </div>
+
+    @if ($errors->any())
+        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+            <ul class="list-disc space-y-1 pl-5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form action="{{ $isEdit ? route('projects.update', $project) : route('projects.store') }}"
+        method="POST"
+        enctype="multipart/form-data">
+
+        @csrf
+
+        @if ($isEdit)
+            @method('PUT')
+        @endif
 
     <!-- Project Information -->
     <section class="rounded-xl border border-gray-200 bg-white p-6">
@@ -57,6 +84,9 @@
             <input type="text"
                 id="project-name"
                 name="project_name"
+                value="{{ old('project_name', $project->title ?? '') }}"
+                maxlength="255"
+                required
                 placeholder="e.g. Student Collaboration Platform"
                 class="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
         </div>
@@ -70,9 +100,11 @@
 
             <textarea id="description"
                 name="description"
+                maxlength="5000"
+                required
                 rows="5"
                 placeholder="Describe your project, goals, and what you want to achieve..."
-                class="w-full resize-none rounded-lg border border-gray-200 px-4 py-3 text-sm leading-relaxed outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></textarea>
+                class="w-full resize-none rounded-lg border border-gray-200 px-4 py-3 text-sm leading-relaxed outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">{{ old('description', $project->description ?? '') }}</textarea>
         </div>
 
         <!-- Category -->
@@ -97,6 +129,8 @@
                         <input type="radio"
                             name="category"
                             value="{{ strtolower($category) }}"
+                            @checked(old('category', $project->category ?? '') === strtolower($category))
+                            required
                             class="peer sr-only">
 
                         <div class="flex flex-col items-center gap-2 rounded-lg border border-gray-200 px-3 py-4 text-gray-500 transition hover:border-blue-300 hover:bg-blue-50 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-600">
@@ -126,6 +160,21 @@
                 class="mb-2 block text-sm font-medium text-gray-700">
                 Project Thumbnail
             </label>
+
+            @if ($currentThumbnail)
+                <div class="mb-4">
+                    <p class="mb-2 text-xs font-medium text-gray-500">Current Thumbnail</p>
+                    @if ($hasCurrentThumbnail)
+                        <img src="{{ asset('storage/' . $currentThumbnail) }}"
+                            alt="Current project thumbnail"
+                            class="w-full rounded-lg object-cover"
+                            style="height: 180px;">
+                    @else
+                        <p class="text-xs text-gray-500">Current image is unavailable on this device.</p>
+                    @endif
+                    <p class="mt-2 text-xs text-gray-400">Upload a new image only if you want to replace the current thumbnail.</p>
+                </div>
+            @endif
 
             <label for="thumbnail"
                 class="relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-gray-50 p-8 transition hover:border-blue-400 hover:bg-blue-50">
@@ -168,7 +217,7 @@
             <button type="button"
                 id="remove-thumbnail"
                 class="mt-3 hidden text-xs font-medium text-red-500 hover:text-red-700">
-                Remove image
+                {{ $isEdit ? 'Cancel new image' : 'Remove image' }}
             </button>
 
         </div>
@@ -207,6 +256,7 @@
 
                 <input type="text"
                     id="skills"
+                    maxlength="50"
                     placeholder="e.g. Laravel, JavaScript, UI/UX"
                     class="min-w-0 flex-1 rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
 
@@ -240,11 +290,17 @@
                 </label>
 
                 <input type="number"
-                    id="max-members"
+                    min="{{ $isEdit ? 1 + $project->members()->count() : 1 }}"
                     name="max_members"
                     min="1"
-                    value="5"
+                    max="10"
+                    value="{{ old('max_members', $project->max_members ?? 5) }}"
+                    required
                     class="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                
+                <p class="mt-2 text-xs text-gray-400">
+                    Maximum 10 members, including the project owner.
+                </p>
             </div>
 
             <div>
@@ -257,9 +313,20 @@
                     name="status"
                     class="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
 
-                    <option value="recruiting">Recruiting</option>
-                    <option value="open">Open</option>
-                    <option value="closed">Closed</option>
+                    <option value="recruiting"
+                        @selected(old('status', $project->status ?? 'recruiting') === 'recruiting')>
+                        Recruiting
+                    </option>
+
+                    <option value="open"
+                        @selected(old('status', $project->status ?? 'recruiting') === 'open')>
+                        Open
+                    </option>
+
+                    <option value="closed"
+                        @selected(old('status', $project->status ?? 'recruiting') === 'closed')>
+                        Closed
+                    </option>
 
                 </select>
             </div>
@@ -276,22 +343,18 @@
             Cancel
         </a>
 
-        <button type="button"
+        <button type="submit"
             id="create-project"
             class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700">
 
-            <span class="material-icon">add</span>
-            Create Project
+            <span class="material-icon">{{ $isEdit ? 'save' : 'add' }}</span>
+            {{ $isEdit ? 'Save Changes' : 'Create Project' }}
 
         </button>
 
     </div>
 
-    <p id="preview-message"
-        role="status"
-        class="mt-3 hidden text-right text-sm text-gray-500">
-        Project creation is not available in this preview yet.
-    </p>
+    </form>
 
 </div>
 
@@ -301,7 +364,7 @@
     const addSkillButton = document.getElementById('add-skill');
     const skillList = document.getElementById('skill-list');
 
-    const skills = [];
+    const skills = {{ Illuminate\Support\Js::from($initialSkills) }};
 
     function addSkill() {
         const skill = skillInput.value.trim();
@@ -334,7 +397,7 @@
 
             removeButton.type = 'button';
             removeButton.className = 'transition hover:text-red-500';
-            removeButton.textContent = '×';
+            removeButton.textContent = '\u00D7';
             removeButton.setAttribute('aria-label', 'Remove ' + skill);
 
             removeButton.addEventListener('click', function () {
@@ -342,7 +405,13 @@
                 renderSkills();
             });
 
-            tag.append(text, removeButton);
+            const hiddenInput = document.createElement('input');
+
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'skills[]';
+            hiddenInput.value = skill;
+
+            tag.append(text, removeButton, hiddenInput);
             skillList.appendChild(tag);
         });
     }
@@ -367,11 +436,20 @@
     thumbnailInput.addEventListener('change', function () {
         const file = this.files[0];
 
-        if (!file) return;
+        if (!file) {
+            resetThumbnailPreview();
+            return;
+        }
 
         if (!['image/jpeg', 'image/png'].includes(file.type)) {
             alert('Please select a JPG or PNG image.');
-            this.value = '';
+            resetThumbnailPreview();
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            alert('Image size must not exceed 2 MB.');
+            resetThumbnailPreview();
             return;
         }
 
@@ -385,7 +463,7 @@
         removeThumbnail.classList.remove('hidden');
     });
 
-    removeThumbnail.addEventListener('click', function () {
+    function resetThumbnailPreview() {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
 
         previewUrl = null;
@@ -395,14 +473,12 @@
         thumbnailPreview.classList.add('hidden');
         uploadPlaceholder.classList.remove('hidden');
         removeThumbnail.classList.add('hidden');
-    });
+    }
 
-    // Frontend-only Create Project button
-    document.getElementById('create-project')
-        .addEventListener('click', function () {
-            document.getElementById('preview-message')
-                .classList.remove('hidden');
-        });
+    removeThumbnail.addEventListener('click', resetThumbnailPreview);
+
+    renderSkills();
+    
 </script>
 
 @endsection

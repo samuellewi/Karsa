@@ -39,10 +39,6 @@ Route::middleware('guest')->group(function () {
 // AUTHENTICATED USERS ONLY
 Route::middleware('auth')->group(function () {
 
-    Route::get('/create-post', function () {
-        return view('page.create-post');
-    })->name('post.create');
-
     Route::get('/forum/create-forum', function () {
         return view('page.create-forum');
     })->name('forum.create-forum');
@@ -59,3 +55,7 @@ Route::middleware('auth')->group(function () {
     })->name('projects.create');
 });
 
+// MODULAR ROUTING
+foreach (glob(__DIR__.'/modules/*.php') as $routeFile) {
+    require $routeFile;
+}

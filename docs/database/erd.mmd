@@ -1,0 +1,112 @@
+
+erDiagram
+    users ||--o{ forums : creates
+    users ||--o{ forum_members : joins
+    users ||--o{ posts : creates
+    users ||--o{ comments : writes
+    users ||--o{ post_votes : votes
+    users ||--o{ bookmarks : saves
+
+    forums ||--o{ forum_members : contains
+    forums o|--o{ posts : contains
+
+    posts ||--o{ post_images : has
+    posts ||--o{ post_tag : has
+    posts ||--o{ comments : receives
+    posts ||--o{ post_votes : receives
+    posts ||--o{ bookmarks : saved_as
+
+    tags ||--o{ post_tag : assigned_to
+    comments o|--o{ comments : replies
+
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        timestamp email_verified_at
+        varchar password
+        varchar major
+        varchar avatar
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    forums {
+        bigint id PK
+        bigint user_id FK
+        varchar name
+        text description
+        varchar category
+        varchar icon
+        varchar visibility
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    forum_members {
+        bigint id PK
+        bigint forum_id FK
+        bigint user_id FK
+        varchar role
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    posts {
+        bigint id PK
+        bigint user_id FK
+        bigint forum_id FK "Nullable"
+        varchar title
+        varchar category
+        text content
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    post_images {
+        bigint id PK
+        bigint post_id FK
+        varchar image_path
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    tags {
+        bigint id PK
+        varchar name UK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    post_tag {
+        bigint post_id PK, FK
+        bigint tag_id PK, FK
+    }
+
+    comments {
+        bigint id PK
+        bigint post_id FK
+        bigint user_id FK
+        bigint parent_id FK "Nullable"
+        text content
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    post_votes {
+        bigint id PK
+        bigint post_id FK
+        bigint user_id FK
+        smallint vote
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    bookmarks {
+        bigint id PK
+        bigint user_id FK
+        bigint post_id FK
+        timestamp created_at
+        timestamp updated_at
+    }

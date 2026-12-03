@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+class Post extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'forum_id',
+        'title',
+        'category',
+        'content',
+    ];
+
+    // Relationship with post author
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    // Relationship with forum
+    public function forum(): BelongsTo
+    {
+        return $this->belongsTo(Forum::class);
+    }
+
+    // Relationship with post images
+    public function images(): HasMany
+    {
+        return $this->hasMany(PostImage::class);
+    }
+
+    // Relationship with tags
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'post_tag');
+    }
+
+    // Relationship with all comments
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    // Relationship with top-level comments
+    public function rootComments(): HasMany
+    {
+        return $this->hasMany(Comment::class)
+            ->whereNull('parent_id');
+    }
+
+    // Relationship with post votes
+    public function votes(): HasMany
+    {
+        return $this->hasMany(PostVote::class);
+    }
+
+    // Relationship with bookmarks
+    public function bookmarks(): HasMany
+    {
+        return $this->hasMany(Bookmark::class);
+    }
+
+    // Relationship with users who saved the post
+    public function savedByUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'bookmarks')
+            ->withTimestamps();
+    }
+}

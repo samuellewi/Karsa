@@ -7,10 +7,12 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'major', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,5 +30,56 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    // Relationship with created forums
+    public function createdForums(): HasMany
+    {
+        return $this->hasMany(Forum::class);
+    }
+
+    // Relationship with forum memberships
+    public function forumMemberships(): HasMany
+    {
+        return $this->hasMany(ForumMember::class);
+    }
+
+    // Relationship with joined forums
+    public function joinedForums(): BelongsToMany
+    {
+        return $this->belongsToMany(Forum::class, 'forum_members')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    // Relationship with posts
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
+    // Relationship with comments
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    // Relationship with post votes
+    public function votes(): HasMany
+    {
+        return $this->hasMany(PostVote::class);
+    }
+
+    // Relationship with bookmarks
+    public function bookmarks(): HasMany
+    {
+        return $this->hasMany(Bookmark::class);
+    }
+
+    // Relationship with saved posts
+    public function savedPosts(): BelongsToMany
+    {
+        return $this->belongsToMany(Post::class, 'bookmarks')
+            ->withTimestamps();
     }
 }

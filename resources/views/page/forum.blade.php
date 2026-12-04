@@ -33,6 +33,10 @@
                 'joined' => 'Joined',
                 'mine' => 'My Forums',
             ];
+
+            if (auth()->check()) {
+                $tabs['invitations'] = 'Invitations';
+            }
         @endphp
 
         @foreach ($tabs as $value => $label)
@@ -43,12 +47,18 @@
                 'category' => $category,
                 'sort' => $sort,
             ]) }}"
-                class="border-b-2 pb-3 text-sm font-medium transition
+                class="inline-flex items-center gap-1.5 border-b-2 pb-3 text-sm font-medium transition
                 {{ $tab === $value
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-gray-500 hover:text-gray-900' }}">
 
                 {{ $label }}
+
+                @if ($value === 'invitations' && $pendingInvitationCount > 0)
+                    <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                        {{ $pendingInvitationCount }}
+                    </span>
+                @endif
 
             </a>
 
@@ -56,6 +66,31 @@
 
     </div>
 </div>
+
+<!-- Success Message -->
+@if (session('success'))
+    <div class="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+        <span class="material-icon">check_circle</span>
+        {{ session('success') }}
+    </div>
+@endif
+
+<!-- Error Message -->
+@if (session('error'))
+    <div class="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+
+        <span class="material-icon">error</span>
+
+        {{ session('error') }}
+
+    </div>
+@endif
+
+@if ($tab === 'invitations' && auth()->check())
+
+    @include('components.forum-received-invitations')
+
+@else
 
 <!-- Search and Filters -->
 <section class="space-y-4">
@@ -187,34 +222,15 @@
     </p>
 
 </section>
-
-
     
-<!-- Success Message -->
-@if (session('success'))
-    <div class="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-        <span class="material-icon">check_circle</span>
-        {{ session('success') }}
-    </div>
-@endif
 
-<!-- Error Message -->
-@if (session('error'))
-    <div class="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-
-        <span class="material-icon">error</span>
-
-        {{ session('error') }}
-
-    </div>
-@endif
 
 <!-- Dynamic Forum Cards -->
 <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
     @forelse ($forums as $forum)
 
-        <article class="flex flex-col rounded-xl border border-gray-200 bg-white p-5 transition hover:border-blue-200 hover:shadow-sm">
+        <article class="group/card relative flex cursor-pointer flex-col rounded-xl border border-gray-200 bg-white p-5 transition hover:border-blue-300 hover:shadow-md focus-within:border-blue-300">
 
             <!-- Icon and Visibility -->
             <div class="flex items-start justify-between">
@@ -225,28 +241,39 @@
                     </span>
                 </div>
 
-                @if ($forum->visibility === 'public')
+                <div class="flex items-center gap-2">
+                    @if ($forum->visibility === 'public')
 
-                    <span class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
-                        <span class="material-icon text-sm">public</span>
-                        Public
+                        <span class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
+                            <span class="material-icon text-sm">public</span>
+                            Public
+                        </span>
+
+                    @else
+
+                        <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                            <span class="material-icon text-sm">lock</span>
+                            Private
+                        </span>
+
+                    @endif
+
+                    <span aria-hidden="true" class="material-icon text-gray-400 transition group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5 group-hover/card:text-blue-600">
+                        arrow_outward
                     </span>
-
-                @else
-
-                    <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
-                        <span class="material-icon text-sm">lock</span>
-                        Private
-                    </span>
-
-                @endif
+                </div>
 
             </div>
 
             <!-- Forum Information -->
             <div class="mt-4">
                 <h3 class="break-words text-base font-semibold text-gray-900">
-                    {{ $forum->name }}
+                    <a href="{{ route('forum.show', $forum) }}"
+                        class="transition after:absolute after:inset-0 after:z-10 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-blue-600 group-hover/card:text-blue-600">
+
+                        {{ $forum->name }}
+
+                    </a>
                 </h3>
 
                 <p class="mt-2 line-clamp-2 break-words text-sm leading-5 text-gray-500">
@@ -288,7 +315,7 @@
 
            
         <!-- Forum Actions -->
-        <div class="mt-auto pt-5">
+        <div class="relative z-20 mt-auto cursor-default pt-5">
             <div class="border-t border-gray-100 pt-4">
 
                 @auth
@@ -314,17 +341,17 @@
                     @method('DELETE')
 
                     <button type="submit"
-                        class="group flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600">
+                        class="group/leave flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600">
 
                         <span class="material-icon text-lg">
                             check_circle
                         </span>
 
-                        <span class="group-hover:hidden">
+                        <span class="group-hover/leave:hidden">
                             Joined
                         </span>
 
-                        <span class="hidden group-hover:inline">
+                        <span class="hidden group-hover/leave:inline">
                             Leave Forum
                         </span>
 
@@ -421,6 +448,10 @@
     <!-- Pagination -->
     <div class="mt-6">
         {{ $forums->links() }}
+    </div>
+
+    @endif
+
     </div>
 
 </div>

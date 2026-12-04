@@ -117,4 +117,17 @@ class User extends Authenticatable
     {
         return $this->hasMany(ProjectTask::class, 'assigned_to');
     }
+
+    // Invitations received by the user
+    public function receivedForumInvitations()
+    {
+        return $this->hasMany(ForumInvitation::class, 'user_id');
+    }
+
+    // Invitations sent by the user
+    public function sentForumInvitations()
+    {
+        return $this->hasMany(ForumInvitation::class, 'invited_by');
+    }
+
 }

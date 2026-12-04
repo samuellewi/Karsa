@@ -11,10 +11,6 @@ Route::get('/', function () {
     return view('page.home');
 })->name('home');
 
-Route::get('/forum', function () {
-    return view('page.forum');
-});
-
 Route::get('/projects', [ProjectController::class, 'index'])
     ->name('projects.index');
 
@@ -40,10 +36,6 @@ Route::middleware('guest')->group(function () {
 
 // AUTHENTICATED USERS ONLY
 Route::middleware('auth')->group(function () {
-
-    Route::get('/forum/create-forum', function () {
-        return view('page.create-forum');
-    })->name('forum.create-forum');
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');

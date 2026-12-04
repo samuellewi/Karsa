@@ -217,15 +217,29 @@
 
         @if ($tab === 'posts' && ($isOwner || $isJoined))
 
-            <button type="button"
-                disabled
-                title="Forum post creation is not available yet"
-                class="mb-3 flex cursor-not-allowed items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white opacity-50">
+            @if ($forum->visibility === 'public')
 
-                <span class="material-icon">add</span>
-                Create Post
+                <a href="{{ route('forum.posts.create', $forum) }}"
+                    class="mb-3 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700">
 
-            </button>
+                    <span class="material-icon">add</span>
+                    Create Post
+
+                </a>
+
+            @else
+
+                <button type="button"
+                    disabled
+                    title="Private community posting is coming soon"
+                    class="mb-3 flex cursor-not-allowed items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white opacity-50">
+
+                    <span class="material-icon">add</span>
+                    Create Post
+
+                </button>
+
+            @endif
 
         @endif
 
@@ -237,67 +251,7 @@
 
         @forelse ($posts as $post)
 
-            <article class="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-blue-200 hover:shadow-sm">
-
-                <!-- Author -->
-                <div class="flex items-center gap-3">
-
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                        <span class="material-icon">person</span>
-                    </div>
-
-                    <div class="min-w-0">
-
-                        <p class="truncate text-sm font-semibold text-gray-900">
-                            {{ $post->user?->name ?? 'Unknown User' }}
-                        </p>
-
-                        <p class="text-xs text-gray-400">
-                            {{ $post->user?->major }}
-                            &middot;
-                            {{ $post->created_at->diffForHumans() }}
-                        </p>
-
-                    </div>
-
-                </div>
-
-                <!-- Post Content -->
-                <h2 class="mt-4 break-words text-lg font-semibold text-gray-900">
-                    {{ $post->title }}
-                </h2>
-
-                <p class="mt-2 whitespace-pre-line break-words text-sm leading-6 text-gray-600">{{ $post->content }}</p>
-
-                <!-- Tags -->
-                @if ($post->tags->isNotEmpty())
-
-                    <div class="mt-4 flex flex-wrap gap-2">
-
-                        @foreach ($post->tags as $tag)
-
-                            <span class="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600">
-                                #{{ $tag->name }}
-                            </span>
-
-                        @endforeach
-
-                    </div>
-
-                @endif
-
-                <!-- Post Statistics -->
-                <div class="mt-5 flex items-center gap-4 border-t border-gray-100 pt-4 text-sm text-gray-500">
-
-                    <span class="flex items-center gap-1.5">
-                        <span class="material-icon">chat_bubble_outline</span>
-                        {{ $post->comments_count }}
-                        {{ Str::plural('comment', $post->comments_count) }}
-                    </span>
-
-                </div>
-
-            </article>
+            @include('components.forum-post-card', ['post' => $post])
 
         @empty
 

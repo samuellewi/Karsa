@@ -311,7 +311,7 @@ class ForumController extends Controller
         // Load posts only when Posts tab is active
         if ($tab === 'posts') {
             $posts = $forum->posts()
-                ->with(['user', 'tags'])
+                ->with(['user', 'tags', 'images'])
                 ->withCount('comments')
                 ->latest()
                 ->paginate(10)

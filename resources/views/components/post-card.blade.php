@@ -1,4 +1,7 @@
-@props(['post'])
+@props([
+    'post',
+    'detail' => false,
+])
 
 @php
     // Post category appearance
@@ -113,32 +116,60 @@
 
     </div>
 
-    <!-- Post Title -->
-    <h3 class="mt-3 break-words text-base font-semibold leading-6 text-gray-900">
-        {{ $post->title }}
-    </h3>
+        <!-- Post Title -->
+        @if ($detail)
 
-    <!-- Post Content -->
-    <div class="mt-2 min-w-0" data-post-content-container>
+            <h1 class="mt-4 break-words text-2xl font-bold leading-tight tracking-tight text-gray-900">
+                {{ $post->title }}
+            </h1>
 
-        <p
-            id="post-content-{{ $post->id }}"
-            data-post-content
-            class="line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-gray-600"
-        >{{ $post->content }}</p>
+        @else
 
-        <!-- Expand / Collapse Content -->
-        <button
-            type="button"
-            data-post-content-toggle
-            aria-expanded="false"
-            aria-controls="post-content-{{ $post->id }}"
-            class="mt-1.5 hidden text-sm font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
-        >
-            Read more
-        </button>
+            <h3 class="mt-3 break-words text-base font-semibold leading-6 text-gray-900">
 
-    </div>
+                <a href="{{ route('post.show', $post) }}"
+                    class="cursor-pointer transition hover:text-blue-600">
+
+                    {{ $post->title }}
+
+                </a>
+
+            </h3>
+
+        @endif
+
+        <!-- Post Content -->
+        @if ($detail)
+
+            <div class="mt-3 min-w-0">
+
+                <p class="whitespace-pre-line break-words text-sm leading-7 text-gray-600">{{ $post->content }}</p>
+
+            </div>
+
+        @else
+
+            <div class="mt-2 min-w-0" data-post-content-container>
+
+                <p
+                    id="post-content-{{ $post->id }}"
+                    data-post-content
+                    class="line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-gray-600"
+                >{{ $post->content }}</p>
+
+                <button
+                    type="button"
+                    data-post-content-toggle
+                    aria-expanded="false"
+                    aria-controls="post-content-{{ $post->id }}"
+                    class="mt-1.5 hidden text-sm font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
+                >
+                    Read more
+                </button>
+
+            </div>
+
+        @endif
 
     <!-- Post Images -->
     @if ($imageCount > 0)
@@ -265,9 +296,8 @@
             </div>
 
             <!-- Comment Count -->
-            <button type="button"
-                disabled
-                class="flex items-center gap-2 text-sm font-medium text-gray-500">
+            <a href="{{ $detail ? '#comments' : route('post.show', $post) . '#comments' }}"
+                class="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-blue-600">
 
                 <span class="material-icon">
                     chat_bubble_outline
@@ -278,7 +308,7 @@
                     {{ ($post->comments_count ?? 0) == 1 ? 'Comment' : 'Comments' }}
                 </span>
 
-            </button>
+            </a>
 
         </div>
 

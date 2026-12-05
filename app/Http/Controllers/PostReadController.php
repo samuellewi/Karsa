@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Post;
 use App\Services\SupabaseStorageService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class PostReadController extends Controller
 {
@@ -62,7 +63,65 @@ class PostReadController extends Controller
             }
         }
 
-        // Send posts to the home page
+                // Send posts to the home page
         return view('page.home', compact('posts'));
+    }
+
+    // Display a single post
+    public function show(Post $post, SupabaseStorageService $storage)
+    {
+        $userId = Auth::id();
+
+        // Load forum information before authorization
+        $post->load('forum');
+
+        // Protect private forum posts
+        Gate::authorize('view', $post);
+
+        // Retrieve post relationships
+        $post->load([
+            'user:id,name,major,avatar',
+            'tags',
+            'images',
+        ]);
+
+        $post->loadCount('comments');
+        $post->loadSum('votes as vote_score', 'vote');
+
+        // Retrieve bookmark status
+        $post->setAttribute(
+            'is_bookmarked',
+            $userId !== null && $post->bookmarks()
+                ->where('user_id', $userId)
+                ->exists()
+        );
+
+        // Generate signed URLs for global and public forum posts
+        if (
+            $post->forum_id === null ||
+            $post->forum?->visibility === 'public'
+        ) {
+            $imagePaths = $post->images
+                ->pluck('image_path')
+                ->unique()
+                ->values()
+                ->all();
+
+            $expiresIn = $post->forum_id === null ? 3600 : 300;
+
+            $signedUrls = $storage->createSignedUrls(
+                $imagePaths,
+                $expiresIn
+            );
+
+            foreach ($post->images as $image) {
+                $image->setAttribute(
+                    'signed_url',
+                    $signedUrls[$image->image_path] ?? null
+                );
+            }
+        }
+
+        return view('page.post-detail', compact('post'));
     }
 }

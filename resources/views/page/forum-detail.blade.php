@@ -217,29 +217,13 @@
 
         @if ($tab === 'posts' && ($isOwner || $isJoined))
 
-            @if ($forum->visibility === 'public')
+            <a href="{{ route('forum.posts.create', $forum) }}"
+                class="mb-3 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700">
 
-                <a href="{{ route('forum.posts.create', $forum) }}"
-                    class="mb-3 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700">
+                <span class="material-icon">add</span>
+                Create Post
 
-                    <span class="material-icon">add</span>
-                    Create Post
-
-                </a>
-
-            @else
-
-                <button type="button"
-                    disabled
-                    title="Private community posting is coming soon"
-                    class="mb-3 flex cursor-not-allowed items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white opacity-50">
-
-                    <span class="material-icon">add</span>
-                    Create Post
-
-                </button>
-
-            @endif
+            </a>
 
         @endif
 

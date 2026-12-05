@@ -47,16 +47,6 @@ class ForumPostController extends Controller
             403
         );
 
-        // Temporarily prevent private post publication
-        // until global feed and image access are secured
-        if ($forum->visibility === 'private') {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'publish' => 'Private community posting is not available yet.',
-                ]);
-        }
-
         // Normalize tags
         if (is_array($request->input('tags'))) {
             $request->merge([
@@ -110,10 +100,7 @@ class ForumPostController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($forum->id);
 
-                if (
-                    !$this->canCreatePost($lockedForum, $userId) ||
-                    $lockedForum->visibility !== 'public'
-                ) {
+                if (!$this->canCreatePost($lockedForum, $userId)) {
                     throw new \RuntimeException(
                         'Forum posting permission has changed.'
                     );

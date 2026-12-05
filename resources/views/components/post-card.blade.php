@@ -23,9 +23,11 @@
     ->map(function ($image) use ($post) {
         $image->setAttribute(
             'display_url',
-            $post->forum_id !== null
-                ? route('post-images.show', $image->id)
-                : $image->signed_url
+            filled($image->signed_url)
+                ? $image->signed_url
+                : ($post->forum_id !== null
+                    ? route('post-images.show', $image->id)
+                    : null)
         );
 
         return $image;
@@ -141,7 +143,7 @@
     <!-- Post Images -->
     @if ($imageCount > 0)
 
-        <div class="mt-4 grid min-w-0 gap-1.5 overflow-hidden rounded-xl {{ $imageGridClass }} {{ $imageHeightClass }}">
+        <div data-post-gallery class="mt-4 grid min-w-0 gap-1.5 overflow-hidden rounded-xl {{ $imageGridClass }} {{ $imageHeightClass }}">
 
             @foreach ($availableImages as $image)
 
@@ -157,16 +159,32 @@
                     data-post-image-container
                     class="relative min-h-0 min-w-0 overflow-hidden bg-gray-100 {{ $imageSpanClass }}">
 
-                    <!-- Post Image -->
-                    <img
-                        data-post-image
-                        src="{{ $image->display_url }}"
-                        alt="Image {{ $loop->iteration }} attached to {{ $post->title }}"
-                        loading="lazy"
-                        decoding="async"
-                        referrerpolicy="no-referrer"
-                        class="block h-full w-full object-cover"
-                    >
+                    <!-- Clickable Post Image -->
+                    <button
+                        type="button"
+                        data-post-image-open
+                        aria-label="Enlarge image {{ $loop->iteration }}"
+                        class="group relative block h-full w-full cursor-zoom-in overflow-hidden">
+
+                        <img
+                            data-post-image
+                            src="{{ $image->display_url }}"
+                            alt="Image {{ $loop->iteration }} attached to {{ $post->title }}"
+                            loading="lazy"
+                            decoding="async"
+                            referrerpolicy="no-referrer"
+                            class="block h-full w-full object-cover transition duration-200 group-hover:brightness-90"
+                        >
+
+                        <span class="pointer-events-none absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg bg-black/50 text-white opacity-0 transition group-hover:opacity-100">
+
+                            <span class="material-icon" style="font-size: 20px;">
+                                fullscreen
+                            </span>
+
+                        </span>
+
+                    </button>
 
                     <!-- Image Failure Placeholder -->
                     <div

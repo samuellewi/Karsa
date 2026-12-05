@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Forum;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -257,7 +258,7 @@ class ForumController extends Controller
     }
 
     // Display forum detail
-    public function show(Request $request, Forum $forum)
+    public function show(Request $request, Forum $forum, SupabaseStorageService $storage)
     {
         $userId = $request->user()?->id;
 
@@ -308,12 +309,51 @@ class ForumController extends Controller
 
         // Load posts only when Posts tab is active
         if ($tab === 'posts') {
-            $posts = $forum->posts()
-                ->with(['user', 'tags', 'images'])
+            $postQuery = $forum->posts()
+                ->with([
+                    'user:id,name,major,avatar',
+                    'tags',
+                    'images',
+                ])
                 ->withCount('comments')
-                ->latest()
+                ->withSum('votes as vote_score', 'vote');
+
+            // Retrieve bookmark status for authenticated users
+            if ($userId !== null) {
+                $postQuery->withExists([
+                    'bookmarks as is_bookmarked' => function ($query) use ($userId) {
+                        $query->where('user_id', $userId);
+                    },
+                ]);
+            }
+
+            $posts = $postQuery
+                ->latest('created_at')
+                ->orderByDesc('id')
                 ->paginate(10)
                 ->withQueryString();
+
+            // Generate signed URLs for public forum images
+            if ($forum->visibility === 'public') {
+                $imagePaths = $posts->getCollection()
+                    ->flatMap(function ($post) {
+                        return $post->images->pluck('image_path');
+                    })
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $signedUrls = $storage->createSignedUrls($imagePaths, 300);
+
+                foreach ($posts as $post) {
+                    foreach ($post->images as $image) {
+                        $image->setAttribute(
+                            'signed_url',
+                            $signedUrls[$image->image_path] ?? null
+                        );
+                    }
+                }
+            }
         }
 
         // Load members only when Members tab is active

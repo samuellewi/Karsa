@@ -251,7 +251,7 @@
 
         @forelse ($posts as $post)
 
-            @include('components.forum-post-card', ['post' => $post])
+            <x-post-card :post="$post" />
 
         @empty
 

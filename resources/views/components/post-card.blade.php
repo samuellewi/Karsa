@@ -1,13 +1,39 @@
-
 @props(['post'])
 
 @php
+    // Post category appearance
+    $categoryIcon = match ($post->category) {
+        'question' => 'help_outline',
+        'discussion' => 'forum',
+        'sharing' => 'lightbulb_outline',
+        'collaboration' => 'groups',
+        default => 'article',
+    };
+
+    $categoryStyle = match ($post->category) {
+        'question' => 'bg-blue-50 text-blue-600',
+        'discussion' => 'bg-purple-50 text-purple-600',
+        'sharing' => 'bg-amber-50 text-amber-700',
+        'collaboration' => 'bg-green-50 text-green-700',
+        default => 'bg-gray-100 text-gray-600',
+    };
+
     // Retrieve available post images
     $availableImages = $post->images
-        ->filter(fn ($image) => filled($image->signed_url))
-        ->sortBy('id')
-        ->take(5)
-        ->values();
+    ->map(function ($image) use ($post) {
+        $image->setAttribute(
+            'display_url',
+            $post->forum_id !== null
+                ? route('post-images.show', $image->id)
+                : $image->signed_url
+        );
+
+        return $image;
+    })
+    ->filter(fn ($image) => filled($image->display_url))
+    ->sortBy('id')
+    ->take(5)
+    ->values();
 
     $imageCount = $availableImages->count();
 
@@ -38,8 +64,8 @@
         <div class="flex min-w-0 items-center gap-3">
 
             <!-- Default Avatar -->
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500">
-                <span class="material-icon">person</span>
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-600">
+                {{ Str::upper(Str::substr($post->user?->name ?? 'U', 0, 1)) }}
             </div>
 
             <!-- Author Information -->
@@ -57,24 +83,31 @@
 
         </div>
 
-        <!-- More Options -->
-        <button type="button"
-            disabled
-            aria-label="More options"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500">
+        <!-- Category and Post Options -->
+        <div class="flex shrink-0 items-center gap-2">
 
-            <span class="material-icon">more_horiz</span>
+            <!-- Post Category -->
+            <span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium {{ $categoryStyle }}">
 
-        </button>
+                <span class="material-icon" style="font-size: 16px;">
+                    {{ $categoryIcon }}
+                </span>
 
-    </div>
+                {{ ucfirst($post->category) }}
 
-    <!-- Post Category -->
-    <div class="mt-4">
+            </span>
 
-        <span class="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-            {{ ucfirst($post->category) }}
-        </span>
+            <!-- More Options -->
+            <button type="button"
+                disabled
+                aria-label="More options"
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500">
+
+                <span class="material-icon">more_horiz</span>
+
+            </button>
+
+        </div>
 
     </div>
 
@@ -127,7 +160,7 @@
                     <!-- Post Image -->
                     <img
                         data-post-image
-                        src="{{ $image->signed_url }}"
+                        src="{{ $image->display_url }}"
                         alt="Image {{ $loop->iteration }} attached to {{ $post->title }}"
                         loading="lazy"
                         decoding="async"

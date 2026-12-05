@@ -264,16 +264,14 @@ class ForumController extends Controller
         $isOwner = $userId !== null
             && $forum->user_id == $userId;
 
-        $isJoined = $userId !== null
-            && $forum->memberships()
-                ->where('user_id', $userId)
-                ->exists();
+        $membershipRole = $userId !== null
+        ? $forum->memberships()
+            ->where('user_id', $userId)
+            ->value('role')
+        : null;
 
-        $isModerator = $userId !== null
-            && $forum->memberships()
-                ->where('user_id', $userId)
-                ->where('role', 'moderator')
-                ->exists();
+    $isJoined = $membershipRole !== null;
+    $isModerator = $membershipRole === 'moderator';
 
         // Protect private forums
         abort_unless(

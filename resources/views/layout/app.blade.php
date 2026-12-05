@@ -25,7 +25,7 @@
     </div>
 
     @include('components.footer')
-    
+
 <!-- Shared Post Image Lightbox -->
 <dialog
     id="post-image-lightbox"
@@ -95,6 +95,10 @@
     </div>
 
 </dialog>
+
+    @auth
+        @include('components.post-delete-modal')
+    @endauth
 
 </body>
 </html>

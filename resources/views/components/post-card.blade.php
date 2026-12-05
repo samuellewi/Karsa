@@ -103,14 +103,51 @@
             </span>
 
             <!-- More Options -->
-            <button type="button"
-                disabled
-                aria-label="More options"
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500">
+            @can('delete', $post)
 
-                <span class="material-icon">more_horiz</span>
+                <details class="relative shrink-0">
 
-            </button>
+                    <summary
+                        aria-label="More options"
+                        class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 [&::-webkit-details-marker]:hidden">
+
+                        <span class="material-icon">more_horiz</span>
+
+                    </summary>
+
+                    <div class="absolute right-0 top-full z-20 mt-2 w-44 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+
+                        @can('update', $post)
+
+                            <button type="button"
+                                disabled
+                                class="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-gray-400">
+
+                                <span class="material-icon">edit</span>
+
+                                Edit Post
+
+                            </button>
+
+                        @endcan
+
+                        <button type="button"
+                            data-action="{{ route('post.destroy', $post) }}"
+                            data-title="{{ $post->title }}"
+                            onclick="openDeletePostModal(this)"
+                            class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50">
+
+                            <span class="material-icon">delete_outline</span>
+
+                            Delete Post
+
+                        </button>
+
+                    </div>
+
+                </details>
+
+            @endcan
 
         </div>
 

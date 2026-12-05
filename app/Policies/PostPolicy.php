@@ -42,4 +42,46 @@ class PostPolicy
             ->where('user_id', $user->id)
             ->exists();
     }
+
+        // Only the author can update an accessible post
+    public function update(User $user, Post $post): bool
+    {
+        return $post->user_id == $user->id
+            && $this->view($user, $post);
+    }
+
+    // Determine whether the user can delete the post
+    public function delete(User $user, Post $post): bool
+    {
+        if (!$this->view($user, $post)) {
+            return false;
+        }
+
+        // Author can delete their own post
+        if ($post->user_id == $user->id) {
+            return true;
+        }
+
+        // General posts can only be deleted by the author
+        if ($post->forum_id === null) {
+            return false;
+        }
+
+        $forum = $post->forum;
+
+        if (!$forum) {
+            return false;
+        }
+
+        // Forum owner can moderate posts
+        if ($forum->user_id == $user->id) {
+            return true;
+        }
+
+        // Forum moderators can moderate posts
+        return $forum->memberships()
+            ->where('user_id', $user->id)
+            ->where('role', 'moderator')
+            ->exists();
+    }
 }

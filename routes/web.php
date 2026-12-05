@@ -7,10 +7,6 @@ use App\Http\Controllers\ProjectMessageController;
 use App\Http\Controllers\ProjectTaskController;
 
 // PUBLIC PAGES
-Route::get('/', function () {
-    return view('page.home');
-})->name('home');
-
 Route::get('/forum', function () {
     return view('page.forum');
 });

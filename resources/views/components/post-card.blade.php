@@ -1,0 +1,264 @@
+
+@props(['post'])
+
+@php
+    // Retrieve available post images
+    $availableImages = $post->images
+        ->filter(fn ($image) => filled($image->signed_url))
+        ->sortBy('id')
+        ->take(5)
+        ->values();
+
+    $imageCount = $availableImages->count();
+
+    // Determine image grid layout
+    $imageGridClass = match ($imageCount) {
+        1 => 'grid-cols-1',
+        2 => 'grid-cols-2',
+        3 => 'grid-cols-2 grid-rows-2',
+        4 => 'grid-cols-2 grid-rows-2',
+        5 => 'grid-cols-4 grid-rows-2',
+        default => '',
+    };
+
+    // Determine responsive gallery height
+    $imageHeightClass = match ($imageCount) {
+        1 => 'h-56 sm:h-80',
+        2 => 'h-48 sm:h-64',
+        3, 4, 5 => 'h-56 sm:h-80',
+        default => '',
+    };
+@endphp
+
+<article class="rounded-xl border border-gray-200 bg-white p-5">
+
+    <!-- Post Author -->
+    <div class="flex items-start justify-between gap-3">
+
+        <div class="flex min-w-0 items-center gap-3">
+
+            <!-- Default Avatar -->
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500">
+                <span class="material-icon">person</span>
+            </div>
+
+            <!-- Author Information -->
+            <div class="min-w-0">
+                <h3 class="break-words text-sm font-semibold text-gray-900">
+                    {{ $post->user?->name ?? 'Unknown User' }}
+                </h3>
+
+                <p class="text-xs text-gray-500">
+                    {{ $post->user?->major ?: 'Student' }}
+                    &middot;
+                    {{ $post->created_at?->diffForHumans() ?? 'Unknown time' }}
+                </p>
+            </div>
+
+        </div>
+
+        <!-- More Options -->
+        <button type="button"
+            disabled
+            aria-label="More options"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500">
+
+            <span class="material-icon">more_horiz</span>
+
+        </button>
+
+    </div>
+
+    <!-- Post Category -->
+    <div class="mt-4">
+
+        <span class="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            {{ ucfirst($post->category) }}
+        </span>
+
+    </div>
+
+    <!-- Post Title -->
+    <h3 class="mt-3 break-words text-base font-semibold leading-6 text-gray-900">
+        {{ $post->title }}
+    </h3>
+
+    <!-- Post Content -->
+    <div class="mt-2 min-w-0" data-post-content-container>
+
+        <p
+            id="post-content-{{ $post->id }}"
+            data-post-content
+            class="line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-gray-600"
+        >{{ $post->content }}</p>
+
+        <!-- Expand / Collapse Content -->
+        <button
+            type="button"
+            data-post-content-toggle
+            aria-expanded="false"
+            aria-controls="post-content-{{ $post->id }}"
+            class="mt-1.5 hidden text-sm font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
+        >
+            Read more
+        </button>
+
+    </div>
+
+    <!-- Post Images -->
+    @if ($imageCount > 0)
+
+        <div class="mt-4 grid min-w-0 gap-1.5 overflow-hidden rounded-xl {{ $imageGridClass }} {{ $imageHeightClass }}">
+
+            @foreach ($availableImages as $image)
+
+                @php
+                    $imageSpanClass = match (true) {
+                        $imageCount === 3 && $loop->first => 'row-span-2',
+                        $imageCount === 5 && $loop->first => 'col-span-2 row-span-2',
+                        default => '',
+                    };
+                @endphp
+
+                <div
+                    data-post-image-container
+                    class="relative min-h-0 min-w-0 overflow-hidden bg-gray-100 {{ $imageSpanClass }}">
+
+                    <!-- Post Image -->
+                    <img
+                        data-post-image
+                        src="{{ $image->signed_url }}"
+                        alt="Image {{ $loop->iteration }} attached to {{ $post->title }}"
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy="no-referrer"
+                        class="block h-full w-full object-cover"
+                    >
+
+                    <!-- Image Failure Placeholder -->
+                    <div
+                        data-post-image-fallback
+                        role="img"
+                        aria-label="Image {{ $loop->iteration }} unavailable"
+                        class="absolute inset-0 hidden flex-col items-center justify-center gap-1.5 bg-gray-100 p-2 text-center text-gray-400">
+
+                        <span class="material-icon text-3xl" aria-hidden="true">
+                            broken_image
+                        </span>
+
+                        <span class="break-words text-xs font-medium text-gray-500">
+                            Image unavailable
+                        </span>
+
+                    </div>
+
+                </div>
+
+            @endforeach
+
+        </div>
+
+    @endif
+
+    <!-- Post Tags -->
+    @if ($post->tags->isNotEmpty())
+
+        <div class="mt-4 flex flex-wrap gap-2">
+
+            @foreach ($post->tags as $tag)
+
+                <span class="break-all rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                    #{{ $tag->name }}
+                </span>
+
+            @endforeach
+
+        </div>
+
+    @endif
+
+    <!-- Post Actions -->
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4">
+
+        <div class="flex items-center gap-4">
+
+            <!-- Vote Score -->
+            <div class="flex items-center gap-2">
+
+                <button type="button"
+                    disabled
+                    aria-label="Upvote"
+                    class="flex items-center justify-center text-gray-500">
+
+                    <span class="material-icon">
+                        arrow_circle_up
+                    </span>
+
+                </button>
+
+                <span class="text-sm font-semibold text-gray-700">
+                    {{ $post->vote_score ?? 0 }}
+                </span>
+
+                <button type="button"
+                    disabled
+                    aria-label="Downvote"
+                    class="flex items-center justify-center text-gray-500">
+
+                    <span class="material-icon">
+                        arrow_circle_down
+                    </span>
+
+                </button>
+
+            </div>
+
+            <!-- Comment Count -->
+            <button type="button"
+                disabled
+                class="flex items-center gap-2 text-sm font-medium text-gray-500">
+
+                <span class="material-icon">
+                    chat_bubble_outline
+                </span>
+
+                <span>
+                    {{ $post->comments_count ?? 0 }}
+                    {{ ($post->comments_count ?? 0) == 1 ? 'Comment' : 'Comments' }}
+                </span>
+
+            </button>
+
+        </div>
+
+        <!-- Share and Bookmark -->
+        <div class="flex items-center gap-1">
+
+            <!-- Share -->
+            <button type="button"
+                disabled
+                aria-label="Share post"
+                class="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500">
+
+                <span class="material-icon">share</span>
+
+            </button>
+
+            <!-- Bookmark Status -->
+            <button type="button"
+                disabled
+                aria-label="{{ ($post->is_bookmarked ?? false) ? 'Saved post' : 'Unsaved post' }}"
+                class="flex h-8 w-8 items-center justify-center rounded-lg
+                    {{ ($post->is_bookmarked ?? false) ? 'text-blue-600' : 'text-gray-500' }}">
+
+                <span class="material-icon">
+                    {{ ($post->is_bookmarked ?? false) ? 'bookmark' : 'bookmark_border' }}
+                </span>
+
+            </button>
+
+        </div>
+
+    </div>
+
+</article>

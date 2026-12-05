@@ -83,6 +83,12 @@
                     {{ $post->user?->major ?: 'Student' }}
                     &middot;
                     {{ $post->created_at?->diffForHumans() ?? 'Unknown time' }}
+
+                    @if ($post->created_at && $post->updated_at && $post->updated_at->gt($post->created_at))
+                        <span class="text-gray-400">
+                            (edited {{ $post->updated_at->format('j M Y') }})
+                        </span>
+                    @endif
                 </p>
             </div>
 
@@ -119,15 +125,14 @@
 
                         @can('update', $post)
 
-                            <button type="button"
-                                disabled
-                                class="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-gray-400">
+                            <a href="{{ route('post.edit', $post) }}"
+                                class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 transition hover:bg-blue-50 hover:text-blue-600">
 
                                 <span class="material-icon">edit</span>
 
                                 Edit Post
 
-                            </button>
+                            </a>
 
                         @endcan
 

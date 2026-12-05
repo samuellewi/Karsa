@@ -1,13 +1,44 @@
-
-@props(['post'])
+@props([
+    'post',
+    'detail' => false,
+])
 
 @php
+    // Post category appearance
+    $categoryIcon = match ($post->category) {
+        'question' => 'help_outline',
+        'discussion' => 'forum',
+        'sharing' => 'lightbulb_outline',
+        'collaboration' => 'groups',
+        default => 'article',
+    };
+
+    $categoryStyle = match ($post->category) {
+        'question' => 'bg-blue-50 text-blue-600',
+        'discussion' => 'bg-purple-50 text-purple-600',
+        'sharing' => 'bg-amber-50 text-amber-700',
+        'collaboration' => 'bg-green-50 text-green-700',
+        default => 'bg-gray-100 text-gray-600',
+    };
+
     // Retrieve available post images
     $availableImages = $post->images
-        ->filter(fn ($image) => filled($image->signed_url))
-        ->sortBy('id')
-        ->take(5)
-        ->values();
+    ->map(function ($image) use ($post) {
+        $image->setAttribute(
+            'display_url',
+            filled($image->signed_url)
+                ? $image->signed_url
+                : ($post->forum_id !== null
+                    ? route('post-images.show', $image->id)
+                    : null)
+        );
+
+        return $image;
+    })
+    ->filter(fn ($image) => filled($image->display_url))
+    ->sortBy('id')
+    ->take(5)
+    ->values();
 
     $imageCount = $availableImages->count();
 
@@ -38,8 +69,8 @@
         <div class="flex min-w-0 items-center gap-3">
 
             <!-- Default Avatar -->
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500">
-                <span class="material-icon">person</span>
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-600">
+                {{ Str::upper(Str::substr($post->user?->name ?? 'U', 0, 1)) }}
             </div>
 
             <!-- Author Information -->
@@ -52,63 +83,140 @@
                     {{ $post->user?->major ?: 'Student' }}
                     &middot;
                     {{ $post->created_at?->diffForHumans() ?? 'Unknown time' }}
+
+                    @if ($post->created_at && $post->updated_at && $post->updated_at->gt($post->created_at))
+                        <span class="text-gray-400">
+                            (edited {{ $post->updated_at->format('j M Y') }})
+                        </span>
+                    @endif
                 </p>
             </div>
 
         </div>
 
-        <!-- More Options -->
-        <button type="button"
-            disabled
-            aria-label="More options"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500">
+        <!-- Category and Post Options -->
+        <div class="flex shrink-0 items-center gap-2">
 
-            <span class="material-icon">more_horiz</span>
+            <!-- Post Category -->
+            <span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium {{ $categoryStyle }}">
 
-        </button>
+                <span class="material-icon" style="font-size: 16px;">
+                    {{ $categoryIcon }}
+                </span>
+
+                {{ ucfirst($post->category) }}
+
+            </span>
+
+            <!-- More Options -->
+            @can('delete', $post)
+
+                <details class="relative shrink-0">
+
+                    <summary
+                        aria-label="More options"
+                        class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 [&::-webkit-details-marker]:hidden">
+
+                        <span class="material-icon">more_horiz</span>
+
+                    </summary>
+
+                    <div class="absolute right-0 top-full z-20 mt-2 w-44 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+
+                        @can('update', $post)
+
+                            <a href="{{ route('post.edit', $post) }}"
+                                class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 transition hover:bg-blue-50 hover:text-blue-600">
+
+                                <span class="material-icon">edit</span>
+
+                                Edit Post
+
+                            </a>
+
+                        @endcan
+
+                        <button type="button"
+                            data-action="{{ route('post.destroy', $post) }}"
+                            data-title="{{ $post->title }}"
+                            onclick="openDeletePostModal(this)"
+                            class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50">
+
+                            <span class="material-icon">delete_outline</span>
+
+                            Delete Post
+
+                        </button>
+
+                    </div>
+
+                </details>
+
+            @endcan
+
+        </div>
 
     </div>
 
-    <!-- Post Category -->
-    <div class="mt-4">
+        <!-- Post Title -->
+        @if ($detail)
 
-        <span class="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-            {{ ucfirst($post->category) }}
-        </span>
+            <h1 class="mt-4 break-words text-2xl font-bold leading-tight tracking-tight text-gray-900">
+                {{ $post->title }}
+            </h1>
 
-    </div>
+        @else
 
-    <!-- Post Title -->
-    <h3 class="mt-3 break-words text-base font-semibold leading-6 text-gray-900">
-        {{ $post->title }}
-    </h3>
+            <h3 class="mt-3 break-words text-base font-semibold leading-6 text-gray-900">
 
-    <!-- Post Content -->
-    <div class="mt-2 min-w-0" data-post-content-container>
+                <a href="{{ route('post.show', $post) }}"
+                    class="cursor-pointer transition hover:text-blue-600">
 
-        <p
-            id="post-content-{{ $post->id }}"
-            data-post-content
-            class="line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-gray-600"
-        >{{ $post->content }}</p>
+                    {{ $post->title }}
 
-        <!-- Expand / Collapse Content -->
-        <button
-            type="button"
-            data-post-content-toggle
-            aria-expanded="false"
-            aria-controls="post-content-{{ $post->id }}"
-            class="mt-1.5 hidden text-sm font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
-        >
-            Read more
-        </button>
+                </a>
 
-    </div>
+            </h3>
+
+        @endif
+
+        <!-- Post Content -->
+        @if ($detail)
+
+            <div class="mt-3 min-w-0">
+
+                <p class="whitespace-pre-line break-words text-sm leading-7 text-gray-600">{{ $post->content }}</p>
+
+            </div>
+
+        @else
+
+            <div class="mt-2 min-w-0" data-post-content-container>
+
+                <p
+                    id="post-content-{{ $post->id }}"
+                    data-post-content
+                    class="line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-gray-600"
+                >{{ $post->content }}</p>
+
+                <button
+                    type="button"
+                    data-post-content-toggle
+                    aria-expanded="false"
+                    aria-controls="post-content-{{ $post->id }}"
+                    class="mt-1.5 hidden text-sm font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
+                >
+                    Read more
+                </button>
+
+            </div>
+
+        @endif
 
     <!-- Post Images -->
     @if ($imageCount > 0)
 
-        <div class="mt-4 grid min-w-0 gap-1.5 overflow-hidden rounded-xl {{ $imageGridClass }} {{ $imageHeightClass }}">
+        <div data-post-gallery class="mt-4 grid min-w-0 gap-1.5 overflow-hidden rounded-xl {{ $imageGridClass }} {{ $imageHeightClass }}">
 
             @foreach ($availableImages as $image)
 
@@ -124,16 +232,32 @@
                     data-post-image-container
                     class="relative min-h-0 min-w-0 overflow-hidden bg-gray-100 {{ $imageSpanClass }}">
 
-                    <!-- Post Image -->
-                    <img
-                        data-post-image
-                        src="{{ $image->signed_url }}"
-                        alt="Image {{ $loop->iteration }} attached to {{ $post->title }}"
-                        loading="lazy"
-                        decoding="async"
-                        referrerpolicy="no-referrer"
-                        class="block h-full w-full object-cover"
-                    >
+                    <!-- Clickable Post Image -->
+                    <button
+                        type="button"
+                        data-post-image-open
+                        aria-label="Enlarge image {{ $loop->iteration }}"
+                        class="group relative block h-full w-full cursor-zoom-in overflow-hidden">
+
+                        <img
+                            data-post-image
+                            src="{{ $image->display_url }}"
+                            alt="Image {{ $loop->iteration }} attached to {{ $post->title }}"
+                            loading="lazy"
+                            decoding="async"
+                            referrerpolicy="no-referrer"
+                            class="block h-full w-full object-cover transition duration-200 group-hover:brightness-90"
+                        >
+
+                        <span class="pointer-events-none absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-lg bg-black/50 text-white opacity-0 transition group-hover:opacity-100">
+
+                            <span class="material-icon" style="font-size: 20px;">
+                                fullscreen
+                            </span>
+
+                        </span>
+
+                    </button>
 
                     <!-- Image Failure Placeholder -->
                     <div
@@ -214,9 +338,8 @@
             </div>
 
             <!-- Comment Count -->
-            <button type="button"
-                disabled
-                class="flex items-center gap-2 text-sm font-medium text-gray-500">
+            <a href="{{ $detail ? '#comments' : route('post.show', $post) . '#comments' }}"
+                class="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-blue-600">
 
                 <span class="material-icon">
                     chat_bubble_outline
@@ -227,7 +350,7 @@
                     {{ ($post->comments_count ?? 0) == 1 ? 'Comment' : 'Comments' }}
                 </span>
 
-            </button>
+            </a>
 
         </div>
 

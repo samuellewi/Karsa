@@ -101,6 +101,59 @@ class ForumPostPublicationTest extends TestCase
         ]);
     }
 
+    public function test_owner_can_publish_private_forum_post_without_content(): void
+    {
+        $owner = User::factory()->create();
+        $forum = $this->createForum($owner);
+
+        $this->actingAs($owner)
+            ->post(route('forum.posts.store', $forum), [
+                'title' => 'Title Only Private Forum Post',
+                'category' => 'discussion',
+            ])
+            ->assertRedirect(route('forum.show', [
+                'forum' => $forum,
+                'tab' => 'posts',
+            ]))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('posts', [
+            'forum_id' => $forum->id,
+            'user_id' => $owner->id,
+            'title' => 'Title Only Private Forum Post',
+            'content' => '',
+        ]);
+    }
+
+    public function test_owner_can_publish_public_forum_post_with_empty_content(): void
+    {
+        $owner = User::factory()->create();
+        $forum = $this->createForum($owner);
+
+        $forum->update([
+            'visibility' => 'public',
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('forum.posts.store', $forum), [
+                'title' => 'Title Only Public Forum Post',
+                'category' => 'question',
+                'content' => '',
+            ])
+            ->assertRedirect(route('forum.show', [
+                'forum' => $forum,
+                'tab' => 'posts',
+            ]))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('posts', [
+            'forum_id' => $forum->id,
+            'user_id' => $owner->id,
+            'title' => 'Title Only Public Forum Post',
+            'content' => '',
+        ]);
+    }
+
     public function test_non_member_cannot_publish_private_forum_post(): void
     {
         $owner = User::factory()->create();

@@ -181,7 +181,8 @@
         @endif
 
         <!-- Post Content -->
-        @if ($detail)
+        @if (filled($post->content))
+            @if ($detail)
 
             <div class="mt-3 min-w-0">
 
@@ -212,6 +213,7 @@
             </div>
 
         @endif
+    @endif
 
     <!-- Post Images -->
     @if ($imageCount > 0)

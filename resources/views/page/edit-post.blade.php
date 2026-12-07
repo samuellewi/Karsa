@@ -120,7 +120,7 @@
         <!-- Content -->
         <div class="mt-5">
             <label for="post-content" class="mb-2 block text-sm font-medium text-gray-700">
-                Content
+                Content <span class="font-normal text-gray-400">(Optional)</span>
             </label>
 
             <textarea
@@ -128,7 +128,6 @@
                 name="content"
                 rows="8"
                 maxlength="10000"
-                required
                 placeholder="Write your post here. Share your thoughts, explain your question, or provide details..."
                 class="w-full resize-y rounded-lg border border-gray-200 px-4 py-3 text-sm leading-6 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">{{ old('content', $post->content) }}</textarea>
 

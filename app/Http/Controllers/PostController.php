@@ -37,7 +37,7 @@ class PostController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'category' => 'required|in:question,discussion,sharing,collaboration',
-            'content' => 'required|string|max:10000',
+            'content' => 'nullable|string|max:10000',
 
             'tags' => 'nullable|array|max:7',
             'tags.*' => 'required|string|max:50|distinct',
@@ -87,7 +87,7 @@ class PostController extends Controller
                     'forum_id' => null,
                     'title' => $validated['title'],
                     'category' => $validated['category'],
-                    'content' => $validated['content'],
+                    'content' => $validated['content'] ?? '',
                 ]);
 
                 // Prepare tags

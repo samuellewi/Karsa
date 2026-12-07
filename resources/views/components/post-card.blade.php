@@ -1,6 +1,7 @@
 @props([
     'post',
     'detail' => false,
+    'showForum' => false,
 ])
 
 @php
@@ -65,7 +66,46 @@
     };
 @endphp
 
-<article class="rounded-xl border border-gray-200 bg-white p-5">
+<article
+    @unless ($detail)
+        data-post-card-link="{{ route('post.show', $post) }}"
+    @endunless
+    class="rounded-xl border border-gray-200 bg-white p-5 {{ !$detail ? 'cursor-pointer transition-colors hover:border-gray-300' : '' }}"
+>
+
+    <!-- Forum Source -->
+    @if ($showForum && $post->forum_id !== null && $post->forum)
+
+        <div class="mb-4 flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
+
+            <a
+                href="{{ route('forum.show', $post->forum) }}"
+                class="group inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-blue-600 no-underline transition hover:text-blue-700"
+            >
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50">
+                    <span class="material-icon text-base">
+                        {{ $post->forum->icon ?: 'forum' }}
+                    </span>
+                </span>
+
+                <span class="break-words group-hover:underline">
+                    {{ $post->forum->name }}
+                </span>
+            </a>
+
+            <span class="text-gray-300">&middot;</span>
+
+            <span class="inline-flex items-center gap-1 text-xs text-gray-500">
+                <span class="material-icon text-sm">
+                    {{ $post->forum->visibility === 'private' ? 'lock' : 'public' }}
+                </span>
+
+                {{ $post->forum->visibility === 'private' ? 'Private Forum' : 'Public Forum' }}
+            </span>
+
+        </div>
+
+    @endif
 
     <!-- Post Author -->
     <div class="flex items-start justify-between gap-3">
@@ -404,16 +444,33 @@
             </button>
 
             <!-- Bookmark Status -->
-            <button type="button"
-                disabled
-                aria-label="{{ ($post->is_bookmarked ?? false) ? 'Saved post' : 'Unsaved post' }}"
-                class="flex h-8 w-8 items-center justify-center rounded-lg
-                    {{ ($post->is_bookmarked ?? false) ? 'text-blue-600' : 'text-gray-500' }}">
-
-                <span class="material-icon">
-                    {{ ($post->is_bookmarked ?? false) ? 'bookmark' : 'bookmark_border' }}
-                </span>
-
+            <button
+                type="button"
+                data-post-bookmark
+                data-post-id="{{ $post->id }}"
+                data-bookmark-url="{{ route('post.bookmark', $post) }}"
+                data-bookmarked="{{ ($post->is_bookmarked ?? false) ? 'true' : 'false' }}"
+                data-authenticated="{{ auth()->check() ? 'true' : 'false' }}"
+                data-login-url="{{ route('login') }}"
+                aria-label="{{ ($post->is_bookmarked ?? false) ? 'Unsave post' : 'Save post' }}"
+                aria-pressed="{{ ($post->is_bookmarked ?? false) ? 'true' : 'false' }}"
+                title="{{ ($post->is_bookmarked ?? false) ? 'Unsave post' : 'Save post' }}"
+                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition hover:bg-blue-50 hover:text-blue-600 {{ ($post->is_bookmarked ?? false) ? 'text-blue-600' : 'text-gray-500' }}"
+            >
+                <svg
+                    data-bookmark-icon
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="{{ ($post->is_bookmarked ?? false) ? 'currentColor' : 'none' }}"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5"
+                    aria-hidden="true"
+                >
+                    <path d="M6 4h12v17l-6-4-6 4V4z"/>
+                </svg>
             </button>
 
         </div>

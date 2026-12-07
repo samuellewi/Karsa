@@ -434,13 +434,17 @@
         <div class="flex items-center gap-1">
 
             <!-- Share -->
-            <button type="button"
-                disabled
+            <button
+                type="button"
+                data-post-share
+                data-share-url="{{ route('post.show', $post) }}"
+                data-share-title="{{ $post->title }}"
                 aria-label="Share post"
-                class="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500">
-
+                aria-haspopup="dialog"
+                title="Share post"
+                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition hover:bg-blue-50 hover:text-blue-600"
+            >
                 <span class="material-icon">share</span>
-
             </button>
 
             <!-- Bookmark Status -->

@@ -101,5 +101,7 @@
         @include('components.post-delete-modal')
     @endauth
 
+    <x-post-share-modal />
+
 </body>
 </html>

@@ -59,11 +59,7 @@
     @endif
 
     <!-- Full Post -->
-    <x-post-card
-        :post="$post"
-        :detail="true"
-        :show-forum="true"
-    />
+    <x-post-card :post="$post" :detail="true" />
 
     <!-- Discussion Section -->
     <x-post-discussion

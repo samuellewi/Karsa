@@ -135,6 +135,26 @@ class PostReadController extends Controller
             }
         }
 
-        return view('page.post-detail', compact('post'));
+        // Retrieve paginated root comments with nested replies
+        $comments = $post->paginatedComments()
+            ->withQueryString();
+
+        // Determine comment moderation permission once
+        $canModerateComments = false;
+
+        if ($userId !== null && $post->forum !== null) {
+            $canModerateComments =
+                $post->forum->user_id == $userId ||
+                $post->forum->memberships()
+                    ->where('user_id', $userId)
+                    ->where('role', 'moderator')
+                    ->exists();
+        }
+
+        return view('page.post-detail', compact(
+            'post',
+            'comments',
+            'canModerateComments'
+        ));
     }
 }

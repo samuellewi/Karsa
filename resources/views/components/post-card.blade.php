@@ -381,7 +381,7 @@
                     chat_bubble_outline
                 </span>
 
-                <span>
+                <span data-post-comment-count="{{ $post->id }}">
                     {{ $post->comments_count ?? 0 }}
                     {{ ($post->comments_count ?? 0) == 1 ? 'Comment' : 'Comments' }}
                 </span>

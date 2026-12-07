@@ -4,6 +4,10 @@
 ])
 
 @php
+    // Current voting state
+    $userVote = (int) ($post->user_vote ?? 0);
+    $voteScore = (int) ($post->vote_score ?? 0);
+
     // Post category appearance
     $categoryIcon = match ($post->category) {
         'question' => 'help_outline',
@@ -310,36 +314,64 @@
 
         <div class="flex items-center gap-4">
 
-            <!-- Vote Score -->
-            <div class="flex items-center gap-2">
-
-                <button type="button"
-                    disabled
-                    aria-label="Upvote"
-                    class="flex items-center justify-center text-gray-500">
-
-                    <span class="material-icon">
-                        arrow_circle_up
-                    </span>
-
-                </button>
-
-                <span class="text-sm font-semibold text-gray-700">
-                    {{ $post->vote_score ?? 0 }}
+        <!-- Vote Score -->
+        <div
+            data-post-votes
+            data-vote-url="{{ route('post.vote', $post) }}"
+            data-user-vote="{{ $userVote }}"
+            data-vote-score="{{ $voteScore }}"
+            data-authenticated="{{ auth()->check() ? 'true' : 'false' }}"
+            data-login-url="{{ route('login') }}"
+            class="flex items-center gap-2"
+        >
+            <!-- Upvote -->
+            <button
+                type="button"
+                data-vote-value="1"
+                aria-label="Upvote"
+                aria-pressed="{{ $userVote === 1 ? 'true' : 'false' }}"
+                title="Upvote"
+                class="flex cursor-pointer items-center justify-center rounded-md transition hover:text-orange-600 disabled:cursor-wait {{ $userVote === 1 ? 'text-orange-600' : 'text-gray-500' }}"
+            >
+                <span class="material-icon">
+                    arrow_circle_up
                 </span>
+            </button>
 
-                <button type="button"
-                    disabled
-                    aria-label="Downvote"
-                    class="flex items-center justify-center text-gray-500">
+            <!-- Current Score -->
+            <span
+                data-vote-score-display
+                aria-live="polite"
+                class="text-sm font-semibold tabular-nums {{ match ($userVote) {
+                    1 => 'text-orange-600',
+                    -1 => 'text-blue-600',
+                    default => 'text-gray-700',
+                } }}"
+            >
+                {{ $voteScore }}
+            </span>
 
-                    <span class="material-icon">
-                        arrow_circle_down
-                    </span>
+            <!-- Downvote -->
+            <button
+                type="button"
+                data-vote-value="-1"
+                aria-label="Downvote"
+                aria-pressed="{{ $userVote === -1 ? 'true' : 'false' }}"
+                title="Downvote"
+                class="flex cursor-pointer items-center justify-center rounded-md transition hover:text-blue-600 disabled:cursor-wait {{ $userVote === -1 ? 'text-blue-600' : 'text-gray-500' }}"
+            >
+                <span class="material-icon">
+                    arrow_circle_down
+                </span>
+            </button>
 
-                </button>
-
-            </div>
+            <!-- Voting Feedback -->
+            <span
+                data-vote-feedback
+                role="status"
+                class="hidden text-xs text-red-500"
+            ></span>
+        </div>
 
             <!-- Comment Count -->
             <a href="{{ $detail ? '#comments' : route('post.show', $post) . '#comments' }}"

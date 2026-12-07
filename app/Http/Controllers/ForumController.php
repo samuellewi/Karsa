@@ -318,8 +318,13 @@ class ForumController extends Controller
                 ->withCount('comments')
                 ->withSum('votes as vote_score', 'vote');
 
-            // Retrieve bookmark status for authenticated users
+            // Retrieve interaction status for authenticated users
             if ($userId !== null) {
+                $postQuery->withSum([
+                    'votes as user_vote' => function ($query) use ($userId) {
+                        $query->where('user_id', $userId);
+                    },
+                ], 'vote');
                 $postQuery->withExists([
                     'bookmarks as is_bookmarked' => function ($query) use ($userId) {
                         $query->where('user_id', $userId);

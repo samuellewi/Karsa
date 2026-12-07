@@ -24,8 +24,13 @@ class PostReadController extends Controller
             ->withCount('comments')
             ->withSum('votes as vote_score', 'vote');
 
-        // Retrieve bookmark status for authenticated users
+        // Retrieve interaction status for authenticated users
         if ($userId !== null) {
+            $query->withSum([
+                'votes as user_vote' => function ($query) use ($userId) {
+                    $query->where('user_id', $userId);
+                },
+            ], 'vote');
             $query->withExists([
                 'bookmarks as is_bookmarked' => function ($query) use ($userId) {
                     $query->where('user_id', $userId);
@@ -88,6 +93,14 @@ class PostReadController extends Controller
         $post->loadCount('comments');
         $post->loadSum('votes as vote_score', 'vote');
 
+        if ($userId !== null) {
+            $post->loadSum([
+                'votes as user_vote' => function ($query) use ($userId) {
+                    $query->where('user_id', $userId);
+                },
+            ], 'vote');
+        }
+
         // Retrieve bookmark status
         $post->setAttribute(
             'is_bookmarked',
@@ -122,6 +135,26 @@ class PostReadController extends Controller
             }
         }
 
-        return view('page.post-detail', compact('post'));
+        // Retrieve paginated root comments with nested replies
+        $comments = $post->paginatedComments()
+            ->withQueryString();
+
+        // Determine comment moderation permission once
+        $canModerateComments = false;
+
+        if ($userId !== null && $post->forum !== null) {
+            $canModerateComments =
+                $post->forum->user_id == $userId ||
+                $post->forum->memberships()
+                    ->where('user_id', $userId)
+                    ->where('role', 'moderator')
+                    ->exists();
+        }
+
+        return view('page.post-detail', compact(
+            'post',
+            'comments',
+            'canModerateComments'
+        ));
     }
 }

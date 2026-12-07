@@ -54,6 +54,34 @@ class Post extends Model
             ->whereNull('parent_id');
     }
 
+    // Retrieve paginated discussion comments
+    public function paginatedComments(?int $page = null)
+    {
+        return $this->rootComments()
+            ->with([
+                'user:id,name,major,avatar',
+
+                'replies' => function ($query) {
+                    $query->oldest('created_at')
+                        ->orderBy('id');
+                },
+
+                'replies.user:id,name,major,avatar',
+
+                'replies.replies' => function ($query) {
+                    $query->oldest('created_at')
+                        ->orderBy('id');
+                },
+
+                'replies.replies.user:id,name,major,avatar',
+            ])
+            ->latest('created_at')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'comments_page', $page)
+            ->withPath(route('post.show', $this))
+            ->fragment('comments');
+    }
+
     // Relationship with post votes
     public function votes(): HasMany
     {

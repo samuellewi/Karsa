@@ -1,9 +1,14 @@
 @props([
     'post',
     'detail' => false,
+    'showForum' => false,
 ])
 
 @php
+    // Current voting state
+    $userVote = (int) ($post->user_vote ?? 0);
+    $voteScore = (int) ($post->vote_score ?? 0);
+
     // Post category appearance
     $categoryIcon = match ($post->category) {
         'question' => 'help_outline',
@@ -61,7 +66,46 @@
     };
 @endphp
 
-<article class="rounded-xl border border-gray-200 bg-white p-5">
+<article
+    @unless ($detail)
+        data-post-card-link="{{ route('post.show', $post) }}"
+    @endunless
+    class="rounded-xl border border-gray-200 bg-white p-5 {{ !$detail ? 'cursor-pointer transition-colors hover:border-gray-300' : '' }}"
+>
+
+    <!-- Forum Source -->
+    @if ($showForum && $post->forum_id !== null && $post->forum)
+
+        <div class="mb-4 flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
+
+            <a
+                href="{{ route('forum.show', $post->forum) }}"
+                class="group inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-blue-600 no-underline transition hover:text-blue-700"
+            >
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50">
+                    <span class="material-icon text-base">
+                        {{ $post->forum->icon ?: 'forum' }}
+                    </span>
+                </span>
+
+                <span class="break-words group-hover:underline">
+                    {{ $post->forum->name }}
+                </span>
+            </a>
+
+            <span class="text-gray-300">&middot;</span>
+
+            <span class="inline-flex items-center gap-1 text-xs text-gray-500">
+                <span class="material-icon text-sm">
+                    {{ $post->forum->visibility === 'private' ? 'lock' : 'public' }}
+                </span>
+
+                {{ $post->forum->visibility === 'private' ? 'Private Forum' : 'Public Forum' }}
+            </span>
+
+        </div>
+
+    @endif
 
     <!-- Post Author -->
     <div class="flex items-start justify-between gap-3">
@@ -180,24 +224,26 @@
 
         @endif
 
-        <!-- Post Content -->
+    <!-- Post Content -->
+    @if (filled($post->content))
+
         @if ($detail)
 
-            <div class="mt-3 min-w-0">
-
-                <p class="whitespace-pre-line break-words text-sm leading-7 text-gray-600">{{ $post->content }}</p>
-
+            <div class="markdown-content mt-3 min-w-0 text-sm text-gray-600">
+                {!! \App\Support\MarkdownRenderer::render($post->content) !!}
             </div>
 
         @else
 
             <div class="mt-2 min-w-0" data-post-content-container>
 
-                <p
+                <div
                     id="post-content-{{ $post->id }}"
                     data-post-content
-                    class="line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-gray-600"
-                >{{ $post->content }}</p>
+                    class="markdown-content line-clamp-3 min-w-0 text-sm text-gray-600"
+                >
+                    {!! \App\Support\MarkdownRenderer::render($post->content) !!}
+                </div>
 
                 <button
                     type="button"
@@ -212,6 +258,8 @@
             </div>
 
         @endif
+
+    @endif
 
     <!-- Post Images -->
     @if ($imageCount > 0)
@@ -306,36 +354,64 @@
 
         <div class="flex items-center gap-4">
 
-            <!-- Vote Score -->
-            <div class="flex items-center gap-2">
-
-                <button type="button"
-                    disabled
-                    aria-label="Upvote"
-                    class="flex items-center justify-center text-gray-500">
-
-                    <span class="material-icon">
-                        arrow_circle_up
-                    </span>
-
-                </button>
-
-                <span class="text-sm font-semibold text-gray-700">
-                    {{ $post->vote_score ?? 0 }}
+        <!-- Vote Score -->
+        <div
+            data-post-votes
+            data-vote-url="{{ route('post.vote', $post) }}"
+            data-user-vote="{{ $userVote }}"
+            data-vote-score="{{ $voteScore }}"
+            data-authenticated="{{ auth()->check() ? 'true' : 'false' }}"
+            data-login-url="{{ route('login') }}"
+            class="flex items-center gap-2"
+        >
+            <!-- Upvote -->
+            <button
+                type="button"
+                data-vote-value="1"
+                aria-label="Upvote"
+                aria-pressed="{{ $userVote === 1 ? 'true' : 'false' }}"
+                title="Upvote"
+                class="flex cursor-pointer items-center justify-center rounded-md transition hover:text-orange-600 disabled:cursor-wait {{ $userVote === 1 ? 'text-orange-600' : 'text-gray-500' }}"
+            >
+                <span class="material-icon">
+                    arrow_circle_up
                 </span>
+            </button>
 
-                <button type="button"
-                    disabled
-                    aria-label="Downvote"
-                    class="flex items-center justify-center text-gray-500">
+            <!-- Current Score -->
+            <span
+                data-vote-score-display
+                aria-live="polite"
+                class="text-sm font-semibold tabular-nums {{ match ($userVote) {
+                    1 => 'text-orange-600',
+                    -1 => 'text-blue-600',
+                    default => 'text-gray-700',
+                } }}"
+            >
+                {{ $voteScore }}
+            </span>
 
-                    <span class="material-icon">
-                        arrow_circle_down
-                    </span>
+            <!-- Downvote -->
+            <button
+                type="button"
+                data-vote-value="-1"
+                aria-label="Downvote"
+                aria-pressed="{{ $userVote === -1 ? 'true' : 'false' }}"
+                title="Downvote"
+                class="flex cursor-pointer items-center justify-center rounded-md transition hover:text-blue-600 disabled:cursor-wait {{ $userVote === -1 ? 'text-blue-600' : 'text-gray-500' }}"
+            >
+                <span class="material-icon">
+                    arrow_circle_down
+                </span>
+            </button>
 
-                </button>
-
-            </div>
+            <!-- Voting Feedback -->
+            <span
+                data-vote-feedback
+                role="status"
+                class="hidden text-xs text-red-500"
+            ></span>
+        </div>
 
             <!-- Comment Count -->
             <a href="{{ $detail ? '#comments' : route('post.show', $post) . '#comments' }}"
@@ -345,7 +421,7 @@
                     chat_bubble_outline
                 </span>
 
-                <span>
+                <span data-post-comment-count="{{ $post->id }}">
                     {{ $post->comments_count ?? 0 }}
                     {{ ($post->comments_count ?? 0) == 1 ? 'Comment' : 'Comments' }}
                 </span>
@@ -358,26 +434,47 @@
         <div class="flex items-center gap-1">
 
             <!-- Share -->
-            <button type="button"
-                disabled
+            <button
+                type="button"
+                data-post-share
+                data-share-url="{{ route('post.show', $post) }}"
+                data-share-title="{{ $post->title }}"
                 aria-label="Share post"
-                class="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500">
-
+                aria-haspopup="dialog"
+                title="Share post"
+                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition hover:bg-blue-50 hover:text-blue-600"
+            >
                 <span class="material-icon">share</span>
-
             </button>
 
             <!-- Bookmark Status -->
-            <button type="button"
-                disabled
-                aria-label="{{ ($post->is_bookmarked ?? false) ? 'Saved post' : 'Unsaved post' }}"
-                class="flex h-8 w-8 items-center justify-center rounded-lg
-                    {{ ($post->is_bookmarked ?? false) ? 'text-blue-600' : 'text-gray-500' }}">
-
-                <span class="material-icon">
-                    {{ ($post->is_bookmarked ?? false) ? 'bookmark' : 'bookmark_border' }}
-                </span>
-
+            <button
+                type="button"
+                data-post-bookmark
+                data-post-id="{{ $post->id }}"
+                data-bookmark-url="{{ route('post.bookmark', $post) }}"
+                data-bookmarked="{{ ($post->is_bookmarked ?? false) ? 'true' : 'false' }}"
+                data-authenticated="{{ auth()->check() ? 'true' : 'false' }}"
+                data-login-url="{{ route('login') }}"
+                aria-label="{{ ($post->is_bookmarked ?? false) ? 'Unsave post' : 'Save post' }}"
+                aria-pressed="{{ ($post->is_bookmarked ?? false) ? 'true' : 'false' }}"
+                title="{{ ($post->is_bookmarked ?? false) ? 'Unsave post' : 'Save post' }}"
+                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition hover:bg-blue-50 hover:text-blue-600 {{ ($post->is_bookmarked ?? false) ? 'text-blue-600' : 'text-gray-500' }}"
+            >
+                <svg
+                    data-bookmark-icon
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="{{ ($post->is_bookmarked ?? false) ? 'currentColor' : 'none' }}"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5"
+                    aria-hidden="true"
+                >
+                    <path d="M6 4h12v17l-6-4-6 4V4z"/>
+                </svg>
             </button>
 
         </div>

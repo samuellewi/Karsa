@@ -110,10 +110,53 @@ class CreatePostValidationTest extends TestCase
     // CONTENT VALIDATION
     // ==========================================
 
-    public function test_content_is_required(): void
+    public function test_content_can_be_empty(): void
+    {
+        $this->actingAs($this->user)
+            ->post(
+                route('post.store'),
+                $this->validPayload([
+                    'content' => '',
+                ])
+            )
+            ->assertRedirect(route('home'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('posts', [
+            'user_id' => $this->user->id,
+            'forum_id' => null,
+            'title' => 'Backend Validation Test',
+            'content' => '',
+        ]);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_content_can_be_omitted(): void
+    {
+        $data = $this->validPayload();
+
+        unset($data['content']);
+
+        $this->actingAs($this->user)
+            ->post(route('post.store'), $data)
+            ->assertRedirect(route('home'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('posts', [
+            'user_id' => $this->user->id,
+            'forum_id' => null,
+            'title' => 'Backend Validation Test',
+            'content' => '',
+        ]);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_content_must_be_a_string_when_provided(): void
     {
         $this->assertInvalidPost([
-            'content' => '',
+            'content' => ['Invalid content'],
         ], 'content');
     }
 

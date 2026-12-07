@@ -130,6 +130,66 @@ class PostUpdateTest extends TestCase
             ->assertSee('(edited');
     }
 
+    public function test_author_can_remove_all_post_content(): void
+    {
+        $author = User::factory()->create();
+        $post = $this->createPost($author);
+
+        $data = $this->postData($post);
+        $data['content'] = '';
+
+        $this->actingAs($author)
+            ->put(route('post.update', $post), $data)
+            ->assertRedirect(route('post.show', $post))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'content' => '',
+        ]);
+
+        $this->assertTrue(
+            $post->fresh()->updated_at->gt($post->created_at)
+        );
+
+        $this->get(route('post.show', $post))
+            ->assertOk()
+            ->assertSee($post->title)
+            ->assertSee('(edited')
+            ->assertDontSee('Original post content.')
+            ->assertDontSee(
+                'id="post-content-' . $post->id . '"',
+                false
+            );
+    }
+
+    public function test_author_can_add_content_to_empty_post(): void
+    {
+        $author = User::factory()->create();
+        $post = $this->createPost($author);
+
+        $post->update([
+            'content' => '',
+        ]);
+
+        $data = $this->postData($post);
+        $data['content'] = 'Newly added post content.';
+
+        $this->actingAs($author)
+            ->put(route('post.update', $post), $data)
+            ->assertRedirect(route('post.show', $post))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'content' => 'Newly added post content.',
+        ]);
+
+        $this->get(route('post.show', $post))
+            ->assertOk()
+            ->assertSee('Newly added post content.');
+    }
+
     public function test_author_can_update_tags(): void
     {
         $author = User::factory()->create();

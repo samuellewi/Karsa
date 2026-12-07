@@ -180,25 +180,26 @@
 
         @endif
 
-        <!-- Post Content -->
-        @if (filled($post->content))
-            @if ($detail)
+    <!-- Post Content -->
+    @if (filled($post->content))
 
-            <div class="mt-3 min-w-0">
+        @if ($detail)
 
-                <p class="whitespace-pre-line break-words text-sm leading-7 text-gray-600">{{ $post->content }}</p>
-
+            <div class="markdown-content mt-3 min-w-0 text-sm text-gray-600">
+                {!! \App\Support\MarkdownRenderer::render($post->content) !!}
             </div>
 
         @else
 
             <div class="mt-2 min-w-0" data-post-content-container>
 
-                <p
+                <div
                     id="post-content-{{ $post->id }}"
                     data-post-content
-                    class="line-clamp-3 whitespace-pre-line break-words text-sm leading-6 text-gray-600"
-                >{{ $post->content }}</p>
+                    class="markdown-content line-clamp-3 min-w-0 text-sm text-gray-600"
+                >
+                    {!! \App\Support\MarkdownRenderer::render($post->content) !!}
+                </div>
 
                 <button
                     type="button"
@@ -213,6 +214,7 @@
             </div>
 
         @endif
+
     @endif
 
     <!-- Post Images -->

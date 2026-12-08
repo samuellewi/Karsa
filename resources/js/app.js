@@ -8,3 +8,4 @@ import "./post-bookmarks";
 import "./saved-posts";
 import "./post-card-navigation";
 import "./post-share";
+import "./edit-profile.js";

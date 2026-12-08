@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMessageController;
 use App\Http\Controllers\ProjectTaskController;
+use App\Http\Controllers\ProfileController;
 
 // PUBLIC PAGES
 Route::get('/projects', [ProjectController::class, 'index'])
@@ -134,10 +135,32 @@ Route::get('/projects/{project}', [ProjectController::class, 'show'])
     ->whereNumber('project')
     ->name('projects.show');
 
-// people page
-Route::view('/people', 'page.people')->name('people');
-
 // MODULAR ROUTING
 foreach (glob(__DIR__.'/modules/*.php') as $routeFile) {
     require $routeFile;
 }
+
+
+// people page
+Route::view('/people', 'page.people')->name('people');
+
+// PROFILE PAGE
+Route::middleware('auth')->group(function () {
+    // Own Profile
+    Route::get('/profile', [ProfileController::class, 'index'])
+        ->name('profile');
+
+     // Edit Profile Page
+    Route::get('/profile/edit', function () {
+        return view('page.edit-profile');
+    })->name('profile.edit');
+
+    // Update Profile
+    Route::put('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+});
+
+// Other User Profile
+Route::get('/profile/{id}', [ProfileController::class, 'show'])
+    ->whereNumber('id')
+    ->name('profile.show');

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'major', 'avatar'])]
+#[Fillable(['name', 'email', 'password', 'major', 'avatar', 'bio', 'interests'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -29,6 +29,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'interests' => 'array',
         ];
     }
 
@@ -128,6 +129,26 @@ class User extends Authenticatable
     public function sentForumInvitations()
     {
         return $this->hasMany(ForumInvitation::class, 'invited_by');
+    }
+
+
+    // Get combined skills from created and joined projects
+    public function getProfileSkillsAttribute(): array
+    {
+        $createdSkills = $this->projects()
+            ->get()
+            ->flatMap(fn ($project) => $project->skills ?? []);
+
+        $joinedSkills = $this->joinedProjects()
+            ->get()
+            ->flatMap(fn ($project) => $project->skills ?? []);
+
+        return $createdSkills
+            ->merge($joinedSkills)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
 }

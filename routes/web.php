@@ -6,6 +6,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMessageController;
 use App\Http\Controllers\ProjectTaskController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileImageController;
 
 // PUBLIC PAGES
 Route::get('/projects', [ProjectController::class, 'index'])
@@ -144,20 +145,20 @@ foreach (glob(__DIR__.'/modules/*.php') as $routeFile) {
 // people page
 Route::view('/people', 'page.people')->name('people');
 
+
+
 // PROFILE PAGE
 Route::middleware('auth')->group(function () {
     // Own Profile
     Route::get('/profile', [ProfileController::class, 'index'])
         ->name('profile');
-
-     // Edit Profile Page
-    Route::get('/profile/edit', function () {
-        return view('page.edit-profile');
-    })->name('profile.edit');
-
+        
     // Update Profile
     Route::put('/profile', [ProfileController::class, 'update'])
         ->name('profile.update');
+
+    Route::post('/profile/image', [ProfileImageController::class, 'update'])
+    ->name('profile.image.update');
 });
 
 // Other User Profile

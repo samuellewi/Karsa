@@ -26,12 +26,44 @@
            
             <!-- PROFILE HEADER -->
             <section class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                
                 {{-- COVER --}}
-                <div class="relative h-36 md:h-48 bg-gradient-to-r from-blue-100 via-blue-50 to-indigo-100">
+                <div
+                    class="relative h-36 md:h-48 bg-gradient-to-r from-blue-100 via-blue-50 to-indigo-100 bg-cover bg-center"
+                    @if($user->cover_image)
+                        style="background-image: url('{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $user->cover_image }}')"
+                    @endif
+                >
                     @if($isOwnProfile)
-                        <button class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-700 flex items-center justify-center shadow-sm transition">
-                            <span class="material-icon text-xl">camera_alt</span>
-                        </button>
+                        <form
+                            action="{{ route('profile.image.update') }}"
+                            method="POST"
+                            enctype="multipart/form-data"
+                        >
+                            @csrf
+
+                            <input
+                                type="hidden"
+                                name="type"
+                                value="cover"
+                            >
+
+                            <label
+                                for="coverUpload"
+                                class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-700 flex items-center justify-center shadow-sm transition cursor-pointer"
+                            >
+                                <span class="material-icon text-xl">camera_alt</span>
+                            </label>
+
+                            <input
+                                type="file"
+                                id="coverUpload"
+                                name="image"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="hidden"
+                                onchange="this.form.submit()"
+                            >
+                        </form>
                     @endif
                 </div>
 
@@ -39,20 +71,56 @@
                 <div class="px-5 md:px-7 pb-6">
                     <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
 
-                        {{-- AVATAR --}}
+                       {{-- AVATAR --}}
                         <div class="-mt-12 relative">
-                            @if($user->avatar)
-                                <img
-                                    src="{{ asset('storage/' . $user->avatar) }}"
-                                    alt="{{ $user->name }}"
-                                    class="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-white object-cover shadow-sm"
+                             @if($isOwnProfile)
+                            <form
+                                action="{{ route('profile.image.update') }}"
+                                method="POST"
+                                enctype="multipart/form-data"
+                            >
+                                @csrf
+
+                                <input
+                                    type="hidden"
+                                    name="type"
+                                    value="avatar"
                                 >
-                            @else
-                                <div class="w-24 h-24 md:w-28 md:h-28 rounded-full bg-blue-50 border-4 border-white flex items-center justify-center shadow-sm">
-                                    <span class="material-icon text-5xl text-blue-300">
-                                        person
-                                    </span>
-                                </div>
+
+                                <label for="avatarUpload" class="cursor-pointer block">
+                                    @if($user->avatar)
+                                        <img
+                                            src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $user->avatar }}"
+                                            alt="{{ $user->name }}"
+                                            class="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-white object-cover shadow-sm"
+                                        >
+                                    @else
+                                        <div class="w-24 h-24 md:w-28 md:h-28 rounded-full bg-blue-50 border-4 border-white flex items-center justify-center shadow-sm">
+                                            <span class="material-icon text-5xl text-blue-300">
+                                                person
+                                            </span>
+                                        </div>
+                                    @endif
+                                </label>
+
+                                @if($isOwnProfile)
+                                    <label
+                                        for="avatarUpload"
+                                        class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center cursor-pointer hover:bg-gray-50 transition"
+                                    >
+                                        <span class="material-icon text-lg text-gray-600">camera_alt</span>
+                                    </label>
+
+                                    <input
+                                        type="file"
+                                        id="avatarUpload"
+                                        name="image"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        class="hidden"
+                                        onchange="this.form.submit()"
+                                    >
+                                @endif
+                            </form>
                             @endif
                         </div>
 

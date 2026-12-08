@@ -40,6 +40,7 @@ return [
         'url' => env('SUPABASE_URL'),
         'secret_key' => env('SUPABASE_SECRET_KEY'),
         'bucket' => env('SUPABASE_STORAGE_BUCKET', 'post-images'),
+        'profile_bucket' => env('SUPABASE_PROFILE_BUCKET', 'profile-images'),
         'cleanup_scheduler_enabled' => env('SUPABASE_CLEANUP_SCHEDULER_ENABLED', false),
     ],
 

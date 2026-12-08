@@ -49,6 +49,9 @@ class ProfileController extends Controller
             'bio' => ['nullable', 'string', 'max:300'],
             'interests' => ['nullable', 'array', 'max:5'],
             'interests.*' => ['required', 'string', 'max:50', 'distinct'],
+            'university' => ['nullable', 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'major' => ['nullable', 'string', 'max:255'],
         ]);
 
         $user = auth()->user();
@@ -56,6 +59,9 @@ class ProfileController extends Controller
         $user->update([
             'bio' => $validated['bio'] ?? null,
             'interests' => $validated['interests'] ?? [],
+            'university' => $validated['university'] ?? null,
+            'location' => $validated['location'] ?? null,
+            'major' => $validated['major'] ?? null,
         ]);
 
         return redirect()

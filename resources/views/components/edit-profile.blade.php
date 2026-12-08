@@ -70,6 +70,81 @@
                 </div>
             </div>
 
+            {{-- MAJOR --}}
+            <div class="mt-6">
+                <label
+                    for="major"
+                    class="block text-sm font-semibold text-gray-800 mb-2"
+                >
+                    Major
+                </label>
+
+                <input
+                    type="text"
+                    name="major"
+                    id="major"
+                    value="{{ old('major', $user->major) }}"
+                    placeholder="e.g. Computer Science"
+                    class="w-full rounded-xl border border-gray-200 p-3 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition"
+                >
+
+                @error('major')
+                    <p class="text-sm text-red-500 mt-2">
+                        {{ $message }}
+                    </p>
+                @enderror
+            </div>
+
+            {{-- UNIVERSITY --}}
+            <div class="mt-6">
+                <label
+                    for="university"
+                    class="block text-sm font-semibold text-gray-800 mb-2"
+                >
+                    University
+                </label>
+
+                <input
+                    type="text"
+                    name="university"
+                    id="university"
+                    value="{{ old('university', $user->university) }}"
+                    placeholder="Enter your university"
+                    class="w-full rounded-xl border border-gray-200 p-3 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition"
+                >
+
+                @error('university')
+                    <p class="text-sm text-red-500 mt-2">
+                        {{ $message }}
+                    </p>
+                @enderror
+            </div>
+
+            {{-- LOCATION --}}
+            <div class="mt-6">
+                <label
+                    for="location"
+                    class="block text-sm font-semibold text-gray-800 mb-2"
+                >
+                    Location
+                </label>
+
+                <input
+                    type="text"
+                    name="location"
+                    id="location"
+                    value="{{ old('location', $user->location) }}"
+                    placeholder="e.g. Jakarta, Indonesia"
+                    class="w-full rounded-xl border border-gray-200 p-3 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition"
+                >
+
+                @error('location')
+                    <p class="text-sm text-red-500 mt-2">
+                        {{ $message }}
+                    </p>
+                @enderror
+            </div>
+
             {{-- INTERESTS --}}
             @php
                 $interestOptions = [

@@ -90,28 +90,37 @@
                             {{ $user->name }}
                         </h1>
 
+                        {{-- MAJOR --}}
                         <p class="text-sm text-gray-600 mt-1">
-                            {{ $user->major ?? 'Major not specified' }} 
+                            {{ $user->major ?: 'Major not specified' }}
                         </p>
 
+                        {{-- BIO --}}
                         <p class="text-sm text-gray-500 mt-3 max-w-2xl leading-relaxed">
                             {{ $user->bio ?: 'Add a short introduction about yourself.' }}
                         </p>
 
                         {{-- PROFILE DETAILS --}}
                         <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-sm text-gray-500">
-                            <div class="flex items-center gap-1.5">
-                                <span class="material-icon text-lg">location_on</span>
-                                Location
-                            </div>
 
-                            <div class="flex items-center gap-1.5">
-                                <span class="material-icon text-lg">school</span>
-                                BINUS University
-                            </div>
+                            {{-- LOCATION --}}
+                            @if($user->location)
+                                <div class="flex items-center gap-1.5">
+                                    <span class="material-icon text-lg">location_on</span>
+                                    {{ $user->location }}
+                                </div>
+                            @endif
+
+                            {{-- UNIVERSITY --}}
+                            @if($user->university)
+                                <div class="flex items-center gap-1.5">
+                                    <span class="material-icon text-lg">school</span>
+                                    {{ $user->university }}
+                                </div>
+                            @endif
                         </div>
-
                     </div>
+
                 </div>
             </section>
 
@@ -135,12 +144,6 @@
                     <h2 class="text-lg font-semibold text-gray-900">
                         Skills
                     </h2>
-
-                    @if ($isOwnProfile)
-                        <button class="text-sm font-medium text-blue-600 hover:text-blue-700">
-                            Edit
-                        </button>
-                    @endif
                 </div>
 
                 <div class="flex flex-wrap gap-2">

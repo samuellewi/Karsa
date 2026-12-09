@@ -5,15 +5,7 @@
 @section('content')
 
 @php
-    /*
-    |--------------------------------------------------------------------------
-    | PROFILE CONFIGURATION
-    |--------------------------------------------------------------------------
-    | true  = My Profile
-    | false = Other Student Profile
-    |
-    | Nanti nilai ini bisa dikirim dari Controller.
-    */
+    /* PROFILE CONFIGURATION */
 
     $isOwnProfile = $isOwnProfile ?? true;
 @endphp
@@ -23,11 +15,10 @@
         
         <!-- MAIN CONTENT -->
         <main class="min-w-0 space-y-6">
-           
             <!-- PROFILE HEADER -->
             <section class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
                 
-                {{-- COVER --}}
+                <!-- COVER -->
                 <div
                     class="relative h-36 md:h-48 bg-gradient-to-r from-blue-100 via-blue-50 to-indigo-100 bg-cover bg-center"
                     @if($user->cover_image)
@@ -52,7 +43,7 @@
                                 for="coverUpload"
                                 class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-gray-700 flex items-center justify-center shadow-sm transition cursor-pointer"
                             >
-                                <span class="material-icon text-xl">camera_alt</span>
+                                <span class="material-icon text-xl">edit</span>
                             </label>
 
                             <input
@@ -67,48 +58,42 @@
                     @endif
                 </div>
 
-                {{-- PROFILE INFORMATION --}}
+                <!-- PROFILE INFORMATION -->
                 <div class="px-5 md:px-7 pb-6">
                     <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-
-                       {{-- AVATAR --}}
+                        <!-- AVATAR -->
                         <div class="-mt-12 relative">
-                             @if($isOwnProfile)
-                            <form
-                                action="{{ route('profile.image.update') }}"
-                                method="POST"
-                                enctype="multipart/form-data"
-                            >
-                                @csrf
-
-                                <input
-                                    type="hidden"
-                                    name="type"
-                                    value="avatar"
+                            @if($isOwnProfile)
+                                <form
+                                    action="{{ route('profile.image.update') }}"
+                                    method="POST"
+                                    enctype="multipart/form-data"
                                 >
+                                    @csrf
+                                    <input type="hidden" name="type" value="avatar">
+                                    <label for="avatarUpload" class="cursor-pointer block">
+                                        @if($user->avatar)
+                                            <img
+                                                src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $user->avatar }}"
+                                                alt="{{ $user->name }}"
+                                                class="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-white object-cover shadow-sm"
+                                            >
+                                        @else
+                                            <div class="w-24 h-24 md:w-28 md:h-28 rounded-full bg-blue-50 border-4 border-white flex items-center justify-center shadow-sm">
+                                                <span class="material-icon text-5xl text-blue-300">
+                                                    person
+                                                </span>
+                                            </div>
+                                        @endif
+                                    </label>
 
-                                <label for="avatarUpload" class="cursor-pointer block">
-                                    @if($user->avatar)
-                                        <img
-                                            src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $user->avatar }}"
-                                            alt="{{ $user->name }}"
-                                            class="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-white object-cover shadow-sm"
-                                        >
-                                    @else
-                                        <div class="w-24 h-24 md:w-28 md:h-28 rounded-full bg-blue-50 border-4 border-white flex items-center justify-center shadow-sm">
-                                            <span class="material-icon text-5xl text-blue-300">
-                                                person
-                                            </span>
-                                        </div>
-                                    @endif
-                                </label>
-
-                                @if($isOwnProfile)
                                     <label
                                         for="avatarUpload"
                                         class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center cursor-pointer hover:bg-gray-50 transition"
                                     >
-                                        <span class="material-icon text-lg text-gray-600">camera_alt</span>
+                                        <span class="material-icon text-lg text-gray-600">
+                                            camera_alt
+                                        </span>
                                     </label>
 
                                     <input
@@ -119,15 +104,30 @@
                                         class="hidden"
                                         onchange="this.form.submit()"
                                     >
+                                </form>
+                            @else
+
+                                <!-- OTHER USER AVATAR -->
+                                @if($user->avatar)
+                                    <img
+                                        src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $user->avatar }}"
+                                        alt="{{ $user->name }}"
+                                        class="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-white object-cover shadow-sm"
+                                    >
+                                @else
+                                    <div class="w-24 h-24 md:w-28 md:h-28 rounded-full bg-blue-50 border-4 border-white flex items-center justify-center shadow-sm">
+                                        <span class="material-icon text-5xl text-blue-300">
+                                            person
+                                        </span>
+                                    </div>
                                 @endif
-                            </form>
                             @endif
                         </div>
-
-                        {{-- ACTION BUTTONS --}}
+    
+                        <!-- ACTION BUTTONS -->
                         <div class="flex items-center gap-2">
                             @if($isOwnProfile)
-                               <button
+                                <button
                                     type="button"
                                     onclick="openEditProfile()"
                                     class="flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition"
@@ -135,43 +135,68 @@
                                     <span class="material-icon text-lg">edit</span>
                                     Edit Profile
                                 </button>
-
-                                <button class="w-10 h-10 border border-gray-200 hover:bg-gray-50 rounded-lg flex items-center justify-center transition">
-                                    <span class="material-icon text-xl">more_horiz</span>
-                                </button>
                             @else
-                                <button class="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">
-                                    <span class="material-icon text-lg">person_add</span>
-                                    Connect
-                                </button>
+                                @if($connectionStatus === 'accepted')
+                                    <button
+                                        type="button"
+                                        disabled
+                                        class="flex items-center justify-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 rounded-lg text-sm font-semibold cursor-default"
+                                    >
+                                        <span class="material-icon text-lg">check_circle</span>
+                                        Connected
+                                    </button>
 
-                                <button class="w-10 h-10 border border-gray-200 hover:bg-gray-50 rounded-lg flex items-center justify-center transition">
-                                    <span class="material-icon text-xl">more_horiz</span>
-                                </button>
+                                @elseif($connectionStatus === 'pending')
+
+                                    <button
+                                        type="button"
+                                        disabled
+                                        class="flex items-center justify-center gap-2 px-5 py-2.5 bg-gray-100 text-gray-600 rounded-lg text-sm font-semibold cursor-default"
+                                    >
+                                        <span class="material-icon text-lg">schedule</span>
+                                        Pending
+                                    </button>
+
+                                @else
+
+                                    <form
+                                        action="{{ route('people.team-up', $user->id) }}"
+                                        method="POST"
+                                    >
+                                        @csrf
+                                        <button
+                                            type="submit"
+                                            class="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition"
+                                        >
+                                            <span class="material-icon text-lg">person_add</span>
+                                            Team Up
+                                        </button>
+                                    </form>
+                                @endif
                             @endif
                         </div>
                     </div>
 
-                    {{-- BASIC INFORMATION --}}
+                    <!-- BASIC INFORMATION -->
                     <div class="mt-4">
                         <h1 class="text-2xl font-bold text-gray-950">
                             {{ $user->name }}
                         </h1>
 
-                        {{-- MAJOR --}}
+                        <!-- MAJOR -->
                         <p class="text-sm text-gray-600 mt-1">
                             {{ $user->major ?: 'Major not specified' }}
                         </p>
 
-                        {{-- BIO --}}
+                        <!-- BIO -->
                         <p class="text-sm text-gray-500 mt-3 max-w-2xl leading-relaxed">
                             {{ $user->bio ?: 'Add a short introduction about yourself.' }}
                         </p>
 
-                        {{-- PROFILE DETAILS --}}
+                        <!-- PROFILE DETAILS -->
                         <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-sm text-gray-500">
 
-                            {{-- LOCATION --}}
+                            <!-- LOCATION -->
                             @if($user->location)
                                 <div class="flex items-center gap-1.5">
                                     <span class="material-icon text-lg">location_on</span>
@@ -179,7 +204,7 @@
                                 </div>
                             @endif
 
-                            {{-- UNIVERSITY --}}
+                            <!-- UNIVERSITY -->
                             @if($user->university)
                                 <div class="flex items-center gap-1.5">
                                     <span class="material-icon text-lg">school</span>
@@ -188,11 +213,10 @@
                             @endif
                         </div>
                     </div>
-
                 </div>
             </section>
 
-            {{-- ABOUT --}}
+            <!-- ABOUT -->
             <section class="bg-white border border-gray-200 rounded-xl p-5 md:p-6 shadow-sm">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-lg font-bold text-gray-900">
@@ -206,7 +230,7 @@
             </section>
 
 
-            {{-- Skill --}}
+            <!--  Skill  -->
             <section class="bg-white border border-gray-200 rounded-xl p-6">
                 <div class="flex items-center justify-between mb-5">
                     <h2 class="text-lg font-semibold text-gray-900">
@@ -227,7 +251,7 @@
                 </div>
             </section>
 
-            {{-- Interests --}}
+            <!-- Interests -->
             <section class="bg-white border border-gray-200 rounded-xl p-6">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-lg font-semibold text-gray-900">
@@ -251,7 +275,7 @@
                 @endif
             </section>
 
-            {{-- PROJECTS --}}
+            <!-- PROJECTS -->
             <section class="bg-white border border-gray-200 rounded-xl p-5 md:p-6 shadow-sm">
                 <div class="flex items-center justify-between mb-5">
                     <div>
@@ -275,7 +299,7 @@
                 <div class="space-y-4">
                     @forelse($projects as $project)
                         <article class="flex flex-col sm:flex-row gap-4 p-4 border border-gray-100 rounded-xl hover:border-blue-200 transition">
-                            {{-- PROJECT IMAGE --}}
+                            <!-- PROJECT IMAGE -->
                             <div class="w-full sm:w-32 h-36 sm:h-28 rounded-xl bg-blue-50 shrink-0 overflow-hidden flex items-center justify-center">
                                 @if($project->thumbnail)
                                     <img
@@ -286,7 +310,7 @@
                                     >
                                 @endif
 
-                                {{-- FALLBACK IMAGE --}}
+                                <!-- FALLBACK IMAGE -->
                                 <div
                                     class="w-full h-full items-center justify-center {{ $project->thumbnail ? 'hidden' : 'flex' }}"
                                 >
@@ -296,7 +320,7 @@
                                 </div>
                             </div>
 
-                            {{-- PROJECT INFORMATION --}}
+                            <!-- PROJECT INFORMATION -->
                             <div class="flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h3 class="font-semibold text-gray-900">
@@ -322,7 +346,7 @@
                                     {{ $project->description ?? 'No description available.' }}
                                 </p>
 
-                                {{-- SKILLS --}}
+                                <!-- SKILLS -->
                                 <div class="flex flex-wrap gap-2 mt-3">
                                     @forelse($project->skills ?? [] as $skill)
                                         <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">
@@ -334,7 +358,6 @@
                                         </span>
                                     @endforelse
                                 </div>
-
                             </div>
                         </article>
                     @empty
@@ -355,9 +378,7 @@
                 </div>
             </section>
 
-
-
-            {{-- CONNECTIONS --}}
+            <!-- CONNECTIONS -->
             <section class="bg-white border border-gray-200 rounded-xl p-5 md:p-6 shadow-sm">
                 <div class="flex items-center justify-between mb-5">
                     <div>
@@ -370,34 +391,66 @@
                         </p>
                     </div>
 
-                    <button class="text-sm font-semibold text-blue-600 hover:text-blue-700 transition">
-                        View all
-                    </button>
+                    <span class="text-sm text-gray-500">
+                        {{ $connections->count() }} connections
+                    </span>
                 </div>
 
-                {{-- CONNECTION PLACEHOLDERS --}}
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    @for($i = 0; $i < 3; $i++)
-                        <div class="border border-gray-100 rounded-xl p-3 flex flex-col items-center text-center">
-                            <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center">
-                                <span class="material-icon text-2xl text-gray-300">
-                                    person
-                                </span>
-                            </div>
+                @if($connections->isNotEmpty())
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        @foreach($connections->take(3) as $connection)
+                            <a
+                                href="{{ route('profile.show', $connection->id) }}"
+                                class="border border-gray-100 rounded-xl p-3 flex flex-col items-center text-center hover:border-blue-200 hover:bg-blue-50/30 transition"
+                            >
+                                <!-- PROFILE IMAGE -->
+                                <div class="w-14 h-14 rounded-full overflow-hidden bg-blue-50 flex items-center justify-center">
+                                    @if($connection->avatar)
+                                        <img
+                                            src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $connection->avatar }}"
+                                            alt="{{ $connection->name }}"
+                                            class="w-full h-full object-cover"
+                                        >
+                                    @else
+                                        <span class="material-icon text-2xl text-blue-300">
+                                            person
+                                        </span>
 
-                            <div class="h-3 w-20 bg-gray-100 rounded mt-3">
+                                    @endif
 
-                            </div>
+                                </div>
 
-                            <div class="h-2.5 w-14 bg-gray-100 rounded mt-2">
-                                
-                            </div>
-                        </div>
-                    @endfor
-                </div>
+                                <!-- NAME -->
+                                <h3 class="text-sm font-semibold text-gray-900 mt-3 truncate max-w-full">
+                                    {{ $connection->name }}
+                                </h3>
+
+                                <!-- MAJOR -->
+                                <p class="text-xs text-gray-500 mt-1 truncate max-w-full">
+                                    {{ $connection->major ?: 'Student' }}
+                                </p>
+                            </a>
+                        @endforeach
+                    </div>
+                @else
+
+                    <div class="text-center py-8">
+                        <span class="material-icon text-4xl text-gray-300">
+                            people
+                        </span>
+
+                        <p class="text-sm font-medium text-gray-600 mt-3">
+                            No connections yet.
+                        </p>
+
+                        <p class="text-xs text-gray-400 mt-1">
+                            Connected students will appear here.
+                        </p>
+                    </div>
+
+                @endif
             </section>
         </main>
-
     </div>
 </div>
 

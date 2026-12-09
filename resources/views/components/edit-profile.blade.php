@@ -1,5 +1,3 @@
-
-{{-- EDIT PROFILE MODAL --}}
 <div
     id="editProfileModal"
     class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 backdrop-blur-sm px-4 py-6"
@@ -10,7 +8,7 @@
         onclick="event.stopPropagation()"
     >
 
-        {{-- HEADER --}}
+        <!-- HEADER -->
         <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
             <div>
                 <h2 class="text-lg font-bold text-gray-900">
@@ -30,7 +28,7 @@
             </button>
         </div>
 
-        {{-- FORM --}}
+        <!-- FORM -->
         <form
             action="{{ route('profile.update') }}"
             method="POST"
@@ -39,7 +37,7 @@
             @csrf
             @method('PUT')
 
-            {{-- BIO --}}
+            <!-- BIO -->
             <div>
                 <label
                     for="bio"
@@ -70,7 +68,7 @@
                 </div>
             </div>
 
-            {{-- MAJOR --}}
+            <!-- MAJOR -->
             <div class="mt-6">
                 <label
                     for="major"
@@ -95,7 +93,7 @@
                 @enderror
             </div>
 
-            {{-- UNIVERSITY --}}
+            <!-- UNIVERSITY -->
             <div class="mt-6">
                 <label
                     for="university"
@@ -120,7 +118,7 @@
                 @enderror
             </div>
 
-            {{-- LOCATION --}}
+            <!-- LOCATION -->
             <div class="mt-6">
                 <label
                     for="location"
@@ -145,7 +143,7 @@
                 @enderror
             </div>
 
-            {{-- INTERESTS --}}
+            <!-- INTERESTS -->
             @php
                 $interestOptions = [
                     'Data Science',
@@ -211,7 +209,7 @@
                 @enderror
             </div>
 
-            {{-- FOOTER --}}
+            <!-- FOOTER -->
             <div class="flex justify-end items-center gap-3 mt-6 pt-5 border-t border-gray-100">
 
                 <button

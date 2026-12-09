@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Connection;
+use Illuminate\Http\Request;
 
 class ProfileController extends Controller
 {
@@ -18,9 +20,13 @@ class ProfileController extends Controller
             ->unique('id')
             ->values();
 
+        $connections = $this->getConnections($user);
+
         return view('page.profile', [
             'user' => $user,
             'projects' => $projects,
+            'connections' => $connections,
+            'connectionStatus' => null,
             'isOwnProfile' => true,
         ]);
     }
@@ -36,14 +42,51 @@ class ProfileController extends Controller
             ->unique('id')
             ->values();
 
+        $connections = $this->getConnections($user);
+
+        $connectionStatus = Connection::where(function ($query) use ($user) {
+            $query->where('sender_id', auth()->id())
+                ->where('receiver_id', $user->id);
+        })
+        ->orWhere(function ($query) use ($user) {
+            $query->where('sender_id', $user->id)
+                ->where('receiver_id', auth()->id());
+        })
+        ->value('status');
+
         return view('page.profile', [
             'user' => $user,
             'projects' => $projects,
+            'connections' => $connections,
+            'connectionStatus' => $connectionStatus,
             'isOwnProfile' => auth()->id() === $user->id,
         ]);
     }
-    
-    public function update(\Illuminate\Http\Request $request)
+
+    // Get accepted connections from both directions
+    private function getConnections(User $user)
+    {
+        $sent = $user->sentConnections()
+            ->where('status', 'accepted')
+            ->with('receiver')
+            ->get()
+            ->pluck('receiver');
+
+        $received = $user->receivedConnections()
+            ->where('status', 'accepted')
+            ->with('sender')
+            ->get()
+            ->pluck('sender');
+
+        return $sent
+            ->concat($received)
+            ->filter()
+            ->unique('id')
+            ->values();
+    }
+
+    // Update authenticated user's profile
+    public function update(Request $request)
     {
         $validated = $request->validate([
             'bio' => ['nullable', 'string', 'max:300'],

@@ -51,13 +51,13 @@
 
                     <!-- button -->
                     <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <a href="/create-post"
+                        <a href="{{ route('post.create') }}"
                            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700">
                             <span class="material-icon">add</span>
                             Create Post
                         </a>
 
-                        <a href="#"
+                        <a href="{{ route('people') }}"
                            class="inline-flex items-center gap-2 rounded-lg border border-blue-600 bg-white px-4 py-2.5 text-sm font-medium text-gray-800 transition hover:bg-blue-50">
                             <span class="material-icon">handshake</span>
                             Find Collaborators
@@ -75,6 +75,36 @@
 
         <section class="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div class="min-w-0 space-y-4 lg:col-span-2">
+                <header class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-xl font-semibold tracking-tight wrap-break-word text-gray-900">Community Feed</h2>
+
+                    <form action="{{ route('home') }}" method="GET" class="flex min-w-0 flex-wrap items-center gap-2">
+                        @if ($category !== null)
+                            <input type="hidden" name="category" value="{{ $category }}">
+                        @endif
+
+                        <label for="feed-sort" class="sr-only">Sort posts</label>
+                        <select id="feed-sort" name="sort" onchange="this.form.requestSubmit()" class="max-w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus-visible:outline-2 focus-visible:outline-blue-600">
+                            <option value="latest" @selected($sort === 'latest')>Latest</option>
+                            <option value="oldest" @selected($sort === 'oldest')>Oldest</option>
+                        </select>
+                    </form>
+                </header>
+
+                <nav aria-label="Post categories" class="flex flex-wrap gap-2">
+                    @foreach (['', ...\App\Models\Post::CATEGORIES] as $filter)
+                        @php($active = $category === ($filter ?: null))
+                        <a href="{{ route('home', array_filter(['category' => $filter, 'sort' => $feedParameters['sort'] ?? null])) }}"
+                            @if ($active) aria-current="page" @endif
+                            @class([
+                                'max-w-full rounded-lg border px-3 py-2 text-sm font-medium wrap-break-word transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+                                'border-blue-600 bg-blue-600 text-white' => $active,
+                                'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:text-blue-700' => !$active,
+                            ])>
+                            {{ $filter === '' ? 'All Posts' : ucfirst($filter) }}
+                        </a>
+                    @endforeach
+                </nav>
 
                 <!-- Dynamic Post Feed -->
                 @forelse ($posts as $post)
@@ -93,19 +123,23 @@
                         </div>
 
                         <h2 class="mt-4 text-lg font-semibold text-gray-900">
-                            No posts yet
+                            {{ $category !== null ? 'No posts found in this category.' : 'No posts yet' }}
                         </h2>
 
                         <p class="mt-2 max-w-sm text-sm leading-relaxed text-gray-500">
-                            Be the first to start a discussion, ask a question,
-                            or share your knowledge with the community.
+                            @if ($category !== null)
+                                Try another category or start a new discussion.
+                            @else
+                                Be the first to start a discussion, ask a question,
+                                or share your knowledge with the community.
+                            @endif
                         </p>
 
-                        <a href="{{ route('post.create') }}"
+                        <a href="{{ $category !== null ? route('home', array_diff_key($feedParameters, ['category' => true])) : route('post.create') }}"
                             class="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700">
 
-                            <span class="material-icon">add</span>
-                            Create Post
+                            <span class="material-icon" aria-hidden="true">{{ $category !== null ? 'list' : 'add' }}</span>
+                            {{ $category !== null ? 'View All Posts' : 'Create Post' }}
 
                         </a>
 

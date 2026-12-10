@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Post extends Model
 {
+    public const CATEGORIES = ['question', 'discussion', 'sharing', 'collaboration'];
+
     protected $fillable = [
         'user_id',
         'forum_id',

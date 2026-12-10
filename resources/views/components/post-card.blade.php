@@ -112,10 +112,9 @@
 
         <div class="flex min-w-0 items-center gap-3">
 
-            <!-- Default Avatar -->
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-600">
+            <x-profile-avatar :user="$post->user" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-600">
                 {{ Str::upper(Str::substr($post->user?->name ?? 'U', 0, 1)) }}
-            </div>
+            </x-profile-avatar>
 
             <!-- Author Information -->
             <div class="min-w-0">

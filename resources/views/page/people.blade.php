@@ -5,15 +5,25 @@
 @section('content')
 
 <div class="min-h-screen">
+
+    <!-- FLASH MESSAGES -->
+    @if(session('success'))
+        <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-
         <main class="min-w-0 space-y-7">
-
-            {{-- CONNECTION REQUESTS --}}
+            <!-- CONNECTION REQUESTS -->
             <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-
                 <div class="flex items-center justify-between gap-4 p-4 md:px-6">
-
                     <div class="flex items-center gap-4">
                         <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
                             <span class="material-icon text-2xl">person_add</span>
@@ -23,274 +33,354 @@
                             <h2 class="font-bold text-gray-900">
                                 Connection Requests
                             </h2>
+
                             <p class="mt-1 text-sm text-gray-500">
                                 Manage your incoming connection requests.
                             </p>
                         </div>
                     </div>
-
-                    <button type="button"
-                        class="flex items-center gap-1 text-sm font-semibold text-blue-600 transition hover:text-blue-700">
-                        View all
-                        <span class="material-icon text-lg transition group-hover:translate-x-1">
-                            arrow_forward
-                        </span>
-                    </button>
-
                 </div>
 
+                <!-- REQUEST SUMMARY -->
                 <div class="border-t border-gray-100 px-4 py-4 md:px-6">
-
                     <div class="flex items-center justify-between gap-4">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <div class="flex shrink-0 -space-x-3">
+                                @forelse($incomingRequests->take(3) as $request)
+                                    <a href="{{ route('profile.show', $request->sender->id) }}"
+                                        class="h-10 w-10 overflow-hidden rounded-full border-2 border-white bg-gray-100">
 
-                        <div class="flex items-center gap-3">
-
-                            <div class="flex -space-x-3">
-                                <div class="h-10 w-10 rounded-full border-2 border-white bg-gray-100"></div>
-                                <div class="h-10 w-10 rounded-full border-2 border-white bg-gray-100"></div>
-                                <div class="h-10 w-10 rounded-full border-2 border-white bg-gray-100"></div>
+                                        @if($request->sender->avatar)
+                                            <img
+                                                src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $request->sender->avatar }}"
+                                                alt="{{ $request->sender->name }}"
+                                                class="h-full w-full object-cover"
+                                            >
+                                        @else
+                                            <div class="flex h-full w-full items-center justify-center">
+                                                <span class="material-icon text-xl text-gray-400">person</span>
+                                            </div>
+                                        @endif
+                                    </a>
+                                @empty
+                                    <div class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-gray-100">
+                                        <span class="material-icon text-xl text-gray-400">group_off</span>
+                                    </div>
+                                @endforelse
                             </div>
 
-                            <div>
+                            <div class="min-w-0">
                                 <p class="text-sm font-semibold text-gray-800">
-                                    Pending connection requests
+                                    {{ $incomingRequests->count() }} Pending Connection {{ $incomingRequests->count() === 1 ? 'Request' : 'Requests' }}
                                 </p>
+
                                 <p class="mt-1 text-xs text-gray-500">
                                     Review your incoming requests.
                                 </p>
                             </div>
-
                         </div>
 
-                        <button type="button"
-                            class="whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
+                        <a href="{{ route('people.requests') }}"
+                            class="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
                             Review Requests
-                        </button>
-
+                            <span class="material-icon text-lg">arrow_forward</span>
+                        </a>
                     </div>
-
                 </div>
             </section>
 
-
-            {{-- SUGGESTIONS FOR YOU --}}
+            <!-- SUGGESTIONS FOR YOU -->
             <section>
+                <div class="mb-4">
+                    <h2 class="text-2xl font-bold text-gray-950">
+                        Suggestions for You
+                    </h2>
 
-                <div class="mb-4 flex items-center justify-between">
-
-                    <div>
-                        <h2 class="text-2xl font-bold text-gray-950">
-                            Suggestions for You
-                        </h2>
-                        <p class="mt-1 text-sm text-gray-500">
-                            Students you might be interested to connect with.
-                        </p>
-                    </div>
-
-                    <button type="button"
-                        class="whitespace-nowrap text-sm font-semibold text-blue-600 transition hover:text-blue-700">
-                        See all
-                        <span class="material-icon align-middle text-lg">arrow_forward</span>
-                    </button>
-
+                    <p class="mt-1 text-sm text-gray-500">
+                        Students you might be interested to connect with.
+                    </p>
                 </div>
 
-                {{-- PROFILE CARDS TEMPLATE --}}
                 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-
-                    @for($i = 0; $i < 4; $i++)
+                    @forelse($people->take(4) as $person)
                         <article class="rounded-xl border border-gray-200 bg-white p-3 text-center shadow-sm transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-md md:p-4">
+                            <!-- CLICKABLE PROFILE IMAGE -->
+                            <a href="{{ route('profile.show', $person->id) }}"
+                                class="mx-auto mb-3 block h-16 w-16 overflow-hidden rounded-full bg-gray-100 md:h-[76px] md:w-[76px]">
+                                @if($person->avatar)
+                                    <img
+                                        src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $person->avatar }}"
+                                        alt="{{ $person->name }}"
+                                        class="h-full w-full object-cover"
+                                    >
+                                @else
+                                    <div class="flex h-full w-full items-center justify-center">
+                                        <span class="material-icon text-3xl text-gray-400">person</span>
+                                    </div>
+                                @endif
+                            </a>
 
-                            {{-- PROFILE IMAGE --}}
-                            <div class="mx-auto mb-3 h-16 w-16 rounded-full bg-gray-100 transition duration-200 hover:scale-105 md:h-[76px] md:w-[76px]"></div>
+                            <!-- CLICKABLE NAME -->
+                            <a href="{{ route('profile.show', $person->id) }}"
+                                class="block truncate text-sm font-semibold text-gray-900 transition hover:text-blue-600">
+                                {{ $person->name }}
+                            </a>
 
-                            {{-- NAME --}}
-                            <div class="mx-auto h-4 w-3/4 rounded bg-gray-100"></div>
+                            <p class="mt-1 truncate text-xs text-gray-500">
+                                {{ $person->major ?: 'Major not specified' }}
+                            </p>
 
-                            {{-- MAJOR --}}
-                            <div class="mx-auto mt-2 h-3 w-1/2 rounded bg-gray-100"></div>
-
-                            {{-- SKILLS --}}
                             <div class="mb-4 mt-4 flex flex-wrap justify-center gap-1.5">
-                                <span class="rounded-full bg-gray-100 px-3 py-1 text-xs text-transparent">Skill</span>
-                                <span class="rounded-full bg-gray-100 px-3 py-1 text-xs text-transparent">Skill</span>
+                                @foreach(collect($person->interests ?? [])->take(2) as $interest)
+                                    <span class="rounded-full bg-blue-50 px-2 py-1 text-xs text-blue-700">
+                                        {{ $interest }}
+                                    </span>
+                                @endforeach
                             </div>
 
-                            {{-- CONNECT --}}
-                            <button type="button"
-                                class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 md:text-sm">
-                                <span class="material-icon text-lg">add</span>
-                                Connect
-                            </button>
+                            <!-- TEAM UP -->
+                            <form action="{{ route('people.team-up', $person->id) }}" method="POST">
+                                @csrf
+                                <button type="submit"
+                                    class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 md:text-sm">
 
+                                    <span class="material-icon text-lg">group</span>
+                                    Team Up
+
+                                </button>
+                            </form>
                         </article>
-                    @endfor
+
+                    @empty
+
+                        <div class="col-span-full py-8 text-center">
+                            <span class="material-icon text-4xl text-gray-300">group_off</span>
+
+                            <p class="mt-2 text-sm text-gray-400">
+                                No students available yet.
+                            </p>
+                        </div>
+
+                    @endforelse
 
                 </div>
             </section>
 
-
-            {{-- DISCOVER STUDENTS --}}
+            <!-- DISCOVER STUDENTS -->
             <section>
-
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-
-                    <div>
-                        <h2 class="text-2xl font-bold text-gray-950">
-                            Discover Students
-                        </h2>
-                        <p class="mt-1 text-sm text-gray-500">
-                            Explore students and find your next collaborator.
-                        </p>
-                    </div>
-
-                    <select
-                        class="rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
-                        <option>Sort: Relevance</option>
-                        <option>Newest</option>
-                        <option>Name: A-Z</option>
-                    </select>
-
-                </div>
-
-                {{-- STUDENT LIST TEMPLATE --}}
                 <div class="rounded-xl border border-gray-200 bg-white px-4 shadow-sm md:px-5">
-
-                    @for($i = 0; $i < 3; $i++)
+                    @forelse($people as $person)
                         <article class="flex flex-col gap-4 border-b border-gray-100 py-4 transition last:border-0 hover:bg-gray-50/50 sm:flex-row sm:items-center">
 
-                            {{-- PROFILE IMAGE --}}
-                            <div class="h-16 w-16 shrink-0 rounded-full bg-gray-100 transition hover:scale-105 md:h-[76px] md:w-[76px]"></div>
+                            <!-- CLICKABLE PROFILE IMAGE -->
+                            <a href="{{ route('profile.show', $person->id) }}"
+                                class="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-gray-100 transition hover:scale-105 md:h-[76px] md:w-[76px]">
 
+                                @if($person->avatar)
+                                    <img
+                                        src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $person->avatar }}"
+                                        alt="{{ $person->name }}"
+                                        class="h-full w-full object-cover"
+                                    >
+                                @else
+                                    <div class="flex h-full w-full items-center justify-center">
+                                        <span class="material-icon text-3xl text-gray-400">person</span>
+                                    </div>
+                                @endif
+                            </a>
+
+                            <!-- STUDENT INFORMATION -->
                             <div class="min-w-0 flex-1">
+                                <!-- CLICKABLE NAME -->
+                                <a href="{{ route('profile.show', $person->id) }}"
+                                    class="text-sm font-semibold text-gray-900 transition hover:text-blue-600">
+                                    {{ $person->name }}
+                                </a>
 
-                                {{-- NAME --}}
-                                <div class="h-4 w-40 rounded bg-gray-100"></div>
+                                <p class="mt-2 text-xs text-gray-500">
+                                    {{ $person->major ?: 'Major not specified' }}
+                                </p>
 
-                                {{-- MAJOR --}}
-                                <div class="mt-2 h-3 w-52 rounded bg-gray-100"></div>
+                                <p class="mt-3 line-clamp-2 text-sm text-gray-600">
+                                    {{ $person->bio ?: 'No introduction added yet.' }}
+                                </p>
 
-                                {{-- BIO --}}
-                                <div class="mt-3 h-3 w-full max-w-sm rounded bg-gray-100"></div>
-
-                                {{-- SKILLS --}}
                                 <div class="mt-3 flex flex-wrap gap-1.5">
-                                    <span class="rounded-full bg-gray-100 px-3 py-1 text-xs text-transparent">Skill</span>
-                                    <span class="rounded-full bg-gray-100 px-3 py-1 text-xs text-transparent">Skill</span>
-                                    <span class="rounded-full bg-gray-100 px-3 py-1 text-xs text-transparent">Skill</span>
+                                    @forelse(collect($person->interests ?? [])->take(3) as $interest)
+                                        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-700">
+                                            {{ $interest }}
+                                        </span>
+                                    @empty
+                                        <span class="text-xs text-gray-400">
+                                            No interests added.
+                                        </span>
+                                    @endforelse
                                 </div>
-
                             </div>
 
-                            {{-- CONNECT --}}
+                            <!-- TEAM UP BUTTON -->
                             <div class="sm:ml-3">
-                                <button type="button"
-                                    class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-auto">
-                                    <span class="material-icon text-lg">add</span>
-                                    Connect
-                                </button>
+                                <form action="{{ route('people.team-up', $person->id) }}" method="POST">
+                                    @csrf
+
+                                    <button type="submit"
+                                        class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-auto">
+
+                                        <span class="material-icon text-lg">group</span>
+                                        Team Up
+                                    </button>
+                                </form>
                             </div>
-
                         </article>
-                    @endfor
 
+                    @empty
+
+                        <div class="py-10 text-center">
+                            <span class="material-icon text-4xl text-gray-300">group</span>
+
+                            <p class="mt-3 text-sm text-gray-500">
+                                No students available yet.
+                            </p>
+                        </div>
+                    @endforelse
                 </div>
             </section>
-
         </main>
 
-
-        {{-- RIGHT SIDEBAR --}}
-        <aside class="space-y-5">
-
-            {{-- YOUR NETWORK --}}
-            <section class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-
-                {{-- HEADER --}}
-                <div class="flex items-center justify-between mb-4">
+        <!-- RIGHT SIDEBAR -->
+        <aside class="sticky top-20 h-fit space-y-5 self-start">
+            <!-- YOUR NETWORK -->
+            <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                <div class="mb-4 flex items-center justify-between">
                     <h2 class="font-bold text-gray-900">
                         Your Network
                     </h2>
 
-                    <button class="flex items-center gap-1 text-xs text-blue-600 font-semibold hover:text-blue-700 transition">
-                        View all
-                        <span class="material-icon text-lg">
-                            arrow_forward
-                        </span>
-                    </button>
-                </div>
-
-                {{-- MUTUAL CONNECTIONS --}}
-                <div class="bg-blue-50 hover:bg-blue-100 rounded-xl p-4 transition cursor-pointer">
-                    <div class="flex items-center gap-3">
-
-                        <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
-                            <span class="material-icon text-2xl text-blue-600">
-                                diversity_3
-                            </span>
-                        </div>
-
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-gray-800">
-                                Mutual Connections
-                            </p>
-
-                            <p class="text-sm text-gray-500 mt-1">
-                                Discover mutual connections.
-                            </p>
-                        </div>
-
+                    <div class="flex items-center gap-1 text-xs font-semibold text-blue-600">
+                        {{ $connections->count() }}
+                        <span>Connections</span>
                     </div>
                 </div>
 
+                <div class="space-y-4">
+                    @forelse($connections->take(5) as $connection)
+                        <div class="flex items-center gap-3">
+
+                            <!-- CLICKABLE PROFILE IMAGE -->
+                            <a href="{{ route('profile.show', $connection->id) }}"
+                                class="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-gray-100">
+
+                                @if($connection->avatar)
+                                    <img
+                                        src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $connection->avatar }}"
+                                        alt="{{ $connection->name }}"
+                                        class="h-full w-full object-cover"
+                                    >
+                                @else
+                                    <div class="flex h-full w-full items-center justify-center">
+                                        <span class="material-icon text-2xl text-gray-400">person</span>
+                                    </div>
+                                @endif
+                            </a>
+
+                            <!-- CLICKABLE USER NAME -->
+                            <div class="min-w-0 flex-1">
+                                <a href="{{ route('profile.show', $connection->id) }}"
+                                    class="block truncate text-sm font-semibold text-gray-900 transition hover:text-blue-600">
+                                    {{ $connection->name }}
+                                </a>
+
+                                <p class="truncate text-xs text-gray-500">
+                                    {{ $connection->major ?: 'Student' }}
+                                </p>
+                            </div>
+
+                            <span class="material-icon text-xl text-blue-600">
+                                check_circle
+                            </span>
+                        </div>
+
+                    @empty
+
+                        <div class="py-6 text-center">
+                            <span class="material-icon text-3xl text-gray-400">diversity_3</span>
+                            <p class="mt-2 text-sm font-semibold text-gray-700">
+                                No Connections Yet
+                            </p>
+
+                            <p class="mt-1 text-xs text-gray-500">
+                                Start connecting with other students.
+                            </p>
+                        </div>
+                    @endforelse
+                </div>
             </section>
 
-
-
-            {{-- PEOPLE YOU MAY KNOW --}}
+            <!-- PEOPLE YOU MAY KNOW -->
             <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-
                 <div class="mb-5 flex items-center justify-between">
-
                     <h2 class="text-sm font-bold text-gray-900">
                         People You May Know
                     </h2>
 
-                    <button type="button"
-                        class="whitespace-nowrap text-xs font-semibold text-blue-600 transition hover:text-blue-700">
-                        See all
-                        <span class="material-icon align-middle text-base">arrow_forward</span>
-                    </button>
-
+                    <span class="text-xs font-semibold text-gray-400">
+                        {{ $people->count() }} Students
+                    </span>
                 </div>
 
-                {{-- PEOPLE TEMPLATE --}}
                 <div class="space-y-4">
-
-                    @for($i = 0; $i < 5; $i++)
+                    @forelse($people->skip(4)->take(5) as $person)
                         <div class="group flex items-center gap-3">
 
-                            <div class="h-10 w-10 shrink-0 rounded-full bg-gray-100 transition group-hover:scale-105"></div>
+                            <!-- CLICKABLE PROFILE IMAGE -->
+                            <a href="{{ route('profile.show', $person->id) }}"
+                                class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-gray-100 transition group-hover:scale-105">
+                                @if($person->avatar)
+                                    <img
+                                        src="{{ 'https://fvdqkhhrimequphlplcu.supabase.co/storage/v1/object/public/profile-images/' . $person->avatar }}"
+                                        alt="{{ $person->name }}"
+                                        class="h-full w-full object-cover"
+                                    >
+                                @else
+                                    <div class="flex h-full w-full items-center justify-center">
+                                        <span class="material-icon text-xl text-gray-400">person</span>
+                                    </div>
+                                @endif
 
-                            <div class="min-w-0 flex-1 space-y-2">
-                                <div class="h-3 w-3/4 rounded bg-gray-100"></div>
-                                <div class="h-2.5 w-1/2 rounded bg-gray-100"></div>
+                            </a>
+
+                            <!-- CLICKABLE USER NAME -->
+                            <div class="min-w-0 flex-1">
+                                <a href="{{ route('profile.show', $person->id) }}"
+                                    class="block truncate text-sm font-semibold text-gray-800 transition hover:text-blue-600">
+                                    {{ $person->name }}
+                                </a>
+
+                                <p class="truncate text-xs text-gray-500">
+                                    {{ $person->major ?: 'Major not specified' }}
+                                </p>
                             </div>
 
-                            <button type="button"
-                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition hover:bg-blue-600 hover:text-white">
-                                <span class="material-icon text-xl">add</span>
-                            </button>
+                            <!-- TEAM UP BUTTON -->
+                            <form action="{{ route('people.team-up', $person->id) }}" method="POST">
+                                @csrf
+                                <button type="submit"
+                                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition hover:bg-blue-600 hover:text-white">
 
+                                    <span class="material-icon text-xl">add</span>
+
+                                </button>
+                            </form>
                         </div>
-                    @endfor
+                    @empty
 
+                        <p class="py-4 text-center text-xs text-gray-400">
+                            No more students to discover.
+                        </p>
+                    @endforelse
                 </div>
-
             </section>
-
         </aside>
-
     </div>
 </div>
 

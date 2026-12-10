@@ -3,6 +3,9 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+
+use App\Models\Connection;
+
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -12,7 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'major', 'avatar'])]
+
+#[Fillable(['name', 'email', 'password', 'major', 'avatar', 'bio', 'interests', 'university', 'location', 'cover_image'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -29,6 +33,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'interests' => 'array',
         ];
     }
 
@@ -128,6 +133,64 @@ class User extends Authenticatable
     public function sentForumInvitations()
     {
         return $this->hasMany(ForumInvitation::class, 'invited_by');
+    }
+
+
+    // Get combined skills from created and joined projects
+    public function getProfileSkillsAttribute(): array
+    {
+        $createdSkills = $this->projects()
+            ->get()
+            ->flatMap(fn ($project) => $project->skills ?? []);
+
+        $joinedSkills = $this->joinedProjects()
+            ->get()
+            ->flatMap(fn ($project) => $project->skills ?? []);
+
+        return $createdSkills
+            ->merge($joinedSkills)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    //connections
+    // All Accepted Connections (Sent and Received)
+    public function connections(): HasMany
+    {
+        return $this->hasMany(Connection::class, 'sender_id')
+            ->where('status', 'accepted')
+            ->union(
+                $this->hasMany(Connection::class, 'receiver_id')
+                    ->where('status', 'accepted')
+            );
+    }
+
+    // Permintaan koneksi yang dikirim oleh user
+    public function sentConnections(): HasMany
+    {
+        return $this->hasMany(Connection::class, 'sender_id');
+    }
+
+    // Permintaan koneksi yang diterima oleh user
+    public function receivedConnections(): HasMany
+    {
+        return $this->hasMany(Connection::class, 'receiver_id');
+    }
+
+    // Koneksi yang sudah diterima
+    public function acceptedConnections(): HasMany
+    {
+        return $this->sentConnections()
+            ->where('status', 'accepted');
+    }
+
+    // Koneksi yang sudah diterima dari request masuk
+    public function acceptedReceivedConnections(): HasMany
+    {
+        return $this->receivedConnections()
+            ->where('status', 'accepted');
     }
 
 }

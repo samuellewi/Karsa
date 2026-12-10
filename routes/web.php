@@ -5,6 +5,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMessageController;
 use App\Http\Controllers\ProjectTaskController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileImageController;
+use App\Http\Controllers\PeopleController;
 
 // PUBLIC PAGES
 Route::get('/projects', [ProjectController::class, 'index'])
@@ -134,10 +137,46 @@ Route::get('/projects/{project}', [ProjectController::class, 'show'])
     ->whereNumber('project')
     ->name('projects.show');
 
-// people page
-Route::view('/people', 'page.people')->name('people');
-
 // MODULAR ROUTING
 foreach (glob(__DIR__.'/modules/*.php') as $routeFile) {
     require $routeFile;
 }
+
+// PROFILE & PEOPLE PAGE
+Route::middleware('auth')->group(function () {
+    // Own Profile
+    Route::get('/profile', [ProfileController::class, 'index'])
+        ->name('profile');
+
+    Route::get('/people', [PeopleController::class, 'index'])
+        ->name('people');
+
+    // SEND TEAM UP REQUEST
+    Route::post('/people/{id}/team-up', [PeopleController::class, 'sendRequest'])
+        ->whereNumber('id')
+        ->name('people.team-up');
+        
+    // Update Profile
+    Route::put('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::post('/profile/image', [ProfileImageController::class, 'update'])
+    ->name('profile.image.update');
+
+    // CONNECTION REQUESTS
+    Route::get('/people/requests', [PeopleController::class, 'incomingRequests'])
+    ->name('people.requests');
+
+    Route::post('/people/requests/{id}/accept', [PeopleController::class, 'acceptRequest'])
+        ->whereNumber('id')
+        ->name('people.requests.accept');
+
+    Route::post('/people/requests/{id}/reject', [PeopleController::class, 'rejectRequest'])
+        ->whereNumber('id')
+        ->name('people.requests.reject');
+});
+
+// Other User Profile
+Route::get('/profile/{id}', [ProfileController::class, 'show'])
+    ->whereNumber('id')
+    ->name('profile.show');

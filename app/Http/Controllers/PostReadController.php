@@ -4,14 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use App\Services\SupabaseStorageService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 class PostReadController extends Controller
 {
-    public function index(SupabaseStorageService $storage)
+    public function index(Request $request, SupabaseStorageService $storage)
     {
         $userId = Auth::id();
+        $requestedCategory = $request->query('category');
+        $category = in_array($requestedCategory, Post::CATEGORIES, true) ? $requestedCategory : null;
+        $sort = $request->query('sort') === 'oldest' ? 'oldest' : 'latest';
+        $direction = $sort === 'oldest' ? 'asc' : 'desc';
+        $feedParameters = array_filter([
+            'category' => $category,
+            'sort' => $sort === 'oldest' ? $sort : null,
+        ]);
 
         // Retrieve general posts only
         $query = Post::query()
@@ -23,6 +32,10 @@ class PostReadController extends Controller
             ])
             ->withCount('comments')
             ->withSum('votes as vote_score', 'vote');
+
+        if ($category !== null) {
+            $query->where('category', $category);
+        }
 
         // Retrieve interaction status for authenticated users
         if ($userId !== null) {
@@ -40,9 +53,10 @@ class PostReadController extends Controller
 
         // Sort posts and apply pagination
         $posts = $query
-            ->latest('created_at')
-            ->orderByDesc('id')
-            ->paginate(10);
+            ->orderBy('created_at', $direction)
+            ->orderBy('id', $direction)
+            ->paginate(10)
+            ->appends($feedParameters);
 
         // Collect image paths from the current page
         $imagePaths = $posts->getCollection()
@@ -68,8 +82,7 @@ class PostReadController extends Controller
             }
         }
 
-                // Send posts to the home page
-        return view('page.home', compact('posts'));
+        return view('page.home', compact('posts', 'category', 'sort', 'feedParameters'));
     }
 
     // Display a single post

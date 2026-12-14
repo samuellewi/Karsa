@@ -301,9 +301,9 @@
                         <article class="flex flex-col sm:flex-row gap-4 p-4 border border-gray-100 rounded-xl hover:border-blue-200 transition">
                             <!-- PROJECT IMAGE -->
                             <div class="w-full sm:w-32 h-36 sm:h-28 rounded-xl bg-blue-50 shrink-0 overflow-hidden flex items-center justify-center">
-                                @if($project->thumbnail)
+                                @if($project->thumbnail_url)
                                     <img
-                                        src="{{ asset('storage/' . $project->thumbnail) }}"
+                                        src="{{ $project->thumbnail_url }}"
                                         alt="{{ $project->title }}"
                                         class="w-full h-full object-cover"
                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
@@ -312,7 +312,7 @@
 
                                 <!-- FALLBACK IMAGE -->
                                 <div
-                                    class="w-full h-full items-center justify-center {{ $project->thumbnail ? 'hidden' : 'flex' }}"
+                                    class="w-full h-full items-center justify-center {{ $project->thumbnail_url ? 'hidden' : 'flex' }}"
                                 >
                                     <span class="material-icon text-3xl text-blue-300">
                                         image

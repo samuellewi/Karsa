@@ -4,6 +4,7 @@
 @section('title', $project->title . ' | Karsa')
 
 @section('content')
+@include('components.project.avatar-helper')
 
 @php
     $memberCount = 1 + $project->members_count;
@@ -48,9 +49,9 @@
         <div class="relative overflow-hidden bg-blue-50"
             style="height: 200px;">
 
-            @if ($project->thumbnail && file_exists(public_path('storage/' . $project->thumbnail)))
+            @if ($project->thumbnail_url)
 
-                <img src="{{ asset('storage/' . $project->thumbnail) }}"
+                <img src="{{ $project->thumbnail_url }}"
                     alt="{{ $project->title }}"
                     class="h-full w-full object-cover">
 
@@ -275,7 +276,9 @@
         hidden>
 
         @include('components.project.members')
-
+        <div class="mt-6">
+            @include('components.project.invitations')
+        </div>
     </div>
 
     <!-- Files Tab -->

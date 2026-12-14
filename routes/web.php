@@ -78,6 +78,11 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('project')
         ->name('projects.leave');
 
+    // Remove Project Member (Owner Only)
+    Route::delete('/projects/{project}/members/{member}', [ProjectController::class, 'removeMember'])
+        ->whereNumber(['project', 'member'])
+        ->name('projects.members.remove');
+
     // Project Group Chat
     Route::middleware('auth')->group(function () {
 

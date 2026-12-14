@@ -243,13 +243,11 @@
             // Sender Avatar
             if (!isMine) {
 
-                const avatar = document.createElement('div');
-
-                avatar.className =
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-200 text-sm font-semibold text-gray-600';
-
-                avatar.textContent =
-                    (message.sender_name || 'U').charAt(0).toUpperCase();
+                const avatar = window.createProjectAvatar(
+                    message.sender_name,
+                    message.sender_avatar,
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-200 text-sm font-semibold text-gray-600'
+                );
 
                 row.appendChild(avatar);
 

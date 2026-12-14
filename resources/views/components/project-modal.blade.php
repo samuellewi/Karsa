@@ -55,9 +55,9 @@
             <!-- Thumbnail -->
             <div class="project-modal-cover">
 
-                @if ($project->thumbnail && file_exists(public_path('storage/' . $project->thumbnail)))
+                @if ($project->thumbnail_url)
 
-                    <img src="{{ asset('storage/' . $project->thumbnail) }}"
+                    <img src="{{ $project->thumbnail_url }}"
                         alt="{{ $project->title }}"
                         loading="lazy">
 
@@ -101,13 +101,13 @@
 
                 <div class="flex items-center gap-3">
 
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                    <x-profile-avatar
+                        :user="$project->user"
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600">
 
-                        <span class="material-icon">
-                            person
-                        </span>
+                        {{ mb_strtoupper(mb_substr($project->user?->name ?? 'U', 0, 1)) }}
 
-                    </div>
+                    </x-profile-avatar>
 
                     <div>
 
@@ -201,13 +201,13 @@
                 <!-- Owner Information -->
                 <div class="mt-4 flex items-center gap-3">
 
-                    <div class="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                    <x-profile-avatar
+                        :user="$project->user"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600">
 
-                        <span class="material-icon text-base">
-                            person
-                        </span>
+                        {{ mb_strtoupper(mb_substr($project->user?->name ?? 'U', 0, 1)) }}
 
-                    </div>
+                    </x-profile-avatar>
 
                     <div class="flex-1">
 
@@ -230,11 +230,13 @@
 
                     <div class="mt-4 flex items-center gap-3">
 
-                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
+                        <x-profile-avatar
+                            :user="$member"
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
 
                             {{ mb_strtoupper(mb_substr($member->name, 0, 1)) }}
 
-                        </div>
+                        </x-profile-avatar>
 
                         <div class="min-w-0 flex-1">
 

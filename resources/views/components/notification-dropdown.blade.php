@@ -1,3 +1,8 @@
+@php
+    $totalNotificationCount = $notificationInvitationCount
+        + ($notificationProjectInvitationCount ?? 0)
+        + ($notificationProjectApprovalCount ?? 0);
+@endphp
 
 <div class="relative" id="notification-wrapper">
 
@@ -9,11 +14,19 @@
         aria-controls="notification-dropdown"
         class="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 transition hover:bg-gray-100 hover:text-brand">
 
-        <span class="material-icon text-2xl">notifications</span>
-
-        <span id="notification-dot"
-            class="absolute right-2 top-1 h-2 w-2 rounded-full bg-blue-500">
+        <span class="material-icon text-2xl">
+            notifications
         </span>
+
+        @if ($totalNotificationCount > 0)
+            <span
+                class="absolute -right-1 -top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 py-0.5 text-[10px] font-semibold leading-none text-white">
+
+                {{ $totalNotificationCount > 99 ? '99+' : $totalNotificationCount }}
+
+            </span>
+        @endif
+
     </button>
 
     <!-- Notification Dropdown -->
@@ -28,60 +41,31 @@
                     Notifications
                 </h3>
 
-                <p id="notification-count" class="text-xs text-gray-500">
-                    2 unread notifications
+                <p class="mt-1 text-xs text-gray-500">
+                    {{ $totalNotificationCount }}
+                    pending
+                    {{ Str::plural('notification', $totalNotificationCount) }}
                 </p>
             </div>
 
-            <button type="button"
-                id="mark-all-read"
-                class="text-xs font-medium text-blue-600 hover:text-blue-700">
-                Mark all as read
-            </button>
+            <span class="material-icon text-gray-400">
+                notifications
+            </span>
 
         </div>
 
         <!-- Notification List -->
         <div class="max-h-96 overflow-y-auto">
+            @include('components.project.notification-invitations')
+            @forelse ($notificationInvitations as $invitation)
 
-            @php
-                $notifications = [
-                    [
-                        'name' => 'Samuel',
-                        'message' => 'commented on your post.',
-                        'time' => '5 minutes ago',
-                        'icon' => 'chat_bubble_outline',
-                        'unread' => true,
-                    ],
-                    [
-                        'name' => 'Farrel',
-                        'message' => 'upvoted your post.',
-                        'time' => '1 hour ago',
-                        'icon' => 'arrow_upward',
-                        'unread' => true,
-                    ],
-                    [
-                        'name' => 'Febri',
-                        'message' => 'replied to your comment.',
-                        'time' => 'Yesterday',
-                        'icon' => 'reply',
-                        'unread' => false,
-                    ],
-                ];
-            @endphp
+                <div class="flex items-start gap-3 border-b border-gray-100 bg-blue-50/40 px-4 py-4 transition hover:bg-blue-50">
 
-            @forelse ($notifications as $notification)
-
-                <button type="button"
-                    data-notification
-                    data-unread="{{ $notification['unread'] ? 'true' : 'false' }}"
-                    class="flex w-full items-center gap-3 border-b border-gray-100 px-4 py-4 text-left transition hover:bg-gray-50 {{ $notification['unread'] ? 'bg-blue-50' : '' }}">
-
-                    <!-- Icon -->
+                    <!-- Community Icon -->
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600">
 
                         <span class="material-icon text-xl">
-                            {{ $notification['icon'] }}
+                            {{ $invitation->forum->icon }}
                         </span>
 
                     </div>
@@ -89,33 +73,93 @@
                     <!-- Content -->
                     <div class="min-w-0 flex-1">
 
-                        <p class="text-sm text-gray-700">
+                        <p class="break-words text-sm leading-relaxed text-gray-700">
+
                             <span class="font-semibold text-gray-900">
-                                {{ $notification['name'] }}
+                                {{ $invitation->inviter->name }}
                             </span>
 
-                            {{ $notification['message'] }}
+                            invited you to join
+
+                            <span class="font-semibold text-gray-900">
+                                {{ $invitation->forum->name }}.
+                            </span>
+
                         </p>
 
-                        <p class="mt-1 text-xs text-gray-400">
-                            {{ $notification['time'] }}
-                        </p>
+                        <!-- Visibility and Time -->
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-gray-400">
+
+                            <span class="material-icon"
+                                style="font-size: 14px;">
+                                {{ $invitation->forum->visibility === 'private' ? 'lock' : 'public' }}
+                            </span>
+
+                            <span>
+                                {{ ucfirst($invitation->forum->visibility) }}
+                            </span>
+
+                            <span>&middot;</span>
+
+                            <span>
+                                {{ $invitation->updated_at->diffForHumans() }}
+                            </span>
+
+                        </div>
+
+                        <!-- Invitation Actions -->
+                        <div class="mt-3 grid grid-cols-2 gap-2">
+
+                            <!-- Accept -->
+                            <form method="POST"
+                                action="{{ route('forum.invitations.accept', $invitation) }}">
+
+                                @csrf
+                                @method('PATCH')
+
+                                <button type="submit"
+                                    class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
+
+                                    Accept
+
+                                </button>
+
+                            </form>
+
+                            <!-- Decline -->
+                            <form method="POST"
+                                action="{{ route('forum.invitations.decline', $invitation) }}">
+
+                                @csrf
+                                @method('PATCH')
+
+                                <button type="submit"
+                                    class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100">
+
+                                    Decline
+
+                                </button>
+
+                            </form>
+
+                        </div>
 
                     </div>
 
-                    <!-- Unread Indicator -->
-                    <span data-unread-dot
-                        class="h-2 w-2 shrink-0 rounded-full bg-blue-500 {{ $notification['unread'] ? '' : 'hidden' }}">
+                    <!-- Pending Indicator -->
+                    <span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue-500">
                     </span>
 
-                </button>
+                </div>
 
             @empty
 
+            @if ($totalNotificationCount === 0)
                 <!-- Empty State -->
                 <div class="px-6 py-10 text-center">
 
-                    <span class="material-icon text-4xl text-gray-300">
+                    <span class="material-icon text-gray-300"
+                        style="font-size: 40px;">
                         notifications_none
                     </span>
 
@@ -129,8 +173,36 @@
 
                 </div>
 
+                @endif
             @endforelse
 
+        </div>
+
+        <!-- Footer -->
+        <div class="border-t border-gray-100 px-4 py-3">
+
+            <a href="{{ route('forum.index', ['tab' => 'invitations']) }}"
+                class="block text-center text-sm font-medium text-blue-600 transition hover:text-blue-700">
+
+                View all forum invitations
+
+                @if ($notificationInvitationCount > 0)
+                    ({{ $notificationInvitationCount }})
+                @endif
+
+            </a>
+                <a href="{{ route('projects.invitations.index') }}"
+                    class="mt-3 block border-t border-gray-100 pt-3 text-center text-sm font-medium text-blue-600 transition hover:text-blue-700">
+
+                    View all project invitations
+
+                    @if (($notificationProjectInvitationCount + $notificationProjectApprovalCount) > 0)
+
+                        ({{ $notificationProjectInvitationCount + $notificationProjectApprovalCount }})
+
+                    @endif
+
+                </a>
         </div>
 
     </div>
@@ -142,49 +214,19 @@
         const wrapper = document.getElementById('notification-wrapper');
         const button = document.getElementById('notification-button');
         const dropdown = document.getElementById('notification-dropdown');
-        const dot = document.getElementById('notification-dot');
-        const count = document.getElementById('notification-count');
-        const markAll = document.getElementById('mark-all-read');
-        const items = wrapper.querySelectorAll('[data-notification]');
 
         function closeDropdown() {
             dropdown.classList.add('hidden');
             button.setAttribute('aria-expanded', 'false');
         }
 
-        function updateNotificationCount() {
-            const unread = wrapper.querySelectorAll(
-                '[data-notification][data-unread="true"]'
-            ).length;
-
-            count.textContent = `${unread} unread notification${unread === 1 ? '' : 's'}`;
-            dot.classList.toggle('hidden', unread === 0);
-
-            markAll.disabled = unread === 0;
-            markAll.classList.toggle('opacity-50', unread === 0);
-        }
-
-        function markAsRead(item) {
-            item.dataset.unread = 'false';
-            item.classList.remove('bg-blue-50');
-            item.querySelector('[data-unread-dot]').classList.add('hidden');
-
-            updateNotificationCount();
-        }
-
         button.addEventListener('click', () => {
             const isHidden = dropdown.classList.toggle('hidden');
-            button.setAttribute('aria-expanded', String(!isHidden));
-        });
 
-        markAll.addEventListener('click', () => {
-            items.forEach(markAsRead);
-        });
-
-        items.forEach(item => {
-            item.addEventListener('click', () => {
-                markAsRead(item);
-            });
+            button.setAttribute(
+                'aria-expanded',
+                String(!isHidden)
+            );
         });
 
         document.addEventListener('click', event => {
@@ -199,6 +241,19 @@
             }
         });
 
-        updateNotificationCount();
+        dropdown.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', () => {
+                const buttons = form.parentElement.querySelectorAll(
+                    'button[type="submit"]'
+                );
+
+                buttons.forEach(button => {
+                    button.disabled = true;
+                    button.classList.add('opacity-50');
+                    button.classList.add('cursor-not-allowed');
+                });
+            });
+        });
+
     })();
 </script>

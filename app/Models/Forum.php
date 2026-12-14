@@ -43,4 +43,10 @@ class Forum extends Model
     {
         return $this->hasMany(Post::class);
     }
+
+    public function invitations()
+    {
+        return $this->hasMany(ForumInvitation::class);
+    }
+
 }

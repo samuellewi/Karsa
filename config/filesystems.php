@@ -77,4 +77,9 @@ return [
         public_path('storage') => storage_path('app/public'),
     ],
 
+    'supabase' => [
+    'driver' => 'local',
+    'root' => storage_path('app/private'),
+    ],
+
 ];

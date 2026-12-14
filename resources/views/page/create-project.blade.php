@@ -7,7 +7,8 @@
 @php
     $isEdit = isset($project);
     $currentThumbnail = $isEdit ? $project->thumbnail : null;
-    $hasCurrentThumbnail = $currentThumbnail && file_exists(public_path('storage/' . $currentThumbnail));
+    $currentThumbnailUrl = $isEdit ? $project->thumbnail_url : null;
+    $hasCurrentThumbnail = !empty($currentThumbnailUrl);
     $initialSkills = old('skills', session()->hasOldInput() ? [] : ($project->skills ?? []));
     $initialSkills = is_array($initialSkills) ? array_values(array_filter($initialSkills, 'is_string')) : [];
 @endphp
@@ -165,7 +166,7 @@
                 <div class="mb-4">
                     <p class="mb-2 text-xs font-medium text-gray-500">Current Thumbnail</p>
                     @if ($hasCurrentThumbnail)
-                        <img src="{{ asset('storage/' . $currentThumbnail) }}"
+                        <img src="{{ $currentThumbnailUrl }}"
                             alt="Current project thumbnail"
                             class="w-full rounded-lg object-cover"
                             style="height: 180px;">

@@ -35,7 +35,7 @@ class ProjectMessageController extends Controller
         $this->authorizeMembership($request, $project);
 
         $messages = $project->messages()
-            ->with('user:id,name')
+            ->with('user:id,name,avatar')
             ->orderByDesc('id')
             ->limit(100)
             ->get()
@@ -83,7 +83,7 @@ class ProjectMessageController extends Controller
 
         });
 
-        $message->load('user:id,name');
+        $message->load('user:id,name,avatar');
 
         return response()->json([
             'success' => true,
@@ -104,6 +104,7 @@ class ProjectMessageController extends Controller
             'id' => $message->id,
             'user_id' => $message->user_id,
             'sender_name' => $message->user?->name ?? 'Unknown user',
+            'sender_avatar' => $message->user?->avatar,
             'message' => $message->message,
             'is_mine' => $message->user_id == $currentUserId,
             'created_at' => $message->created_at?->toIso8601String(),

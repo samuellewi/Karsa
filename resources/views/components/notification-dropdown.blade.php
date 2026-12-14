@@ -1,3 +1,9 @@
+@php
+    $totalNotificationCount = $notificationInvitationCount
+        + ($notificationProjectInvitationCount ?? 0)
+        + ($notificationProjectApprovalCount ?? 0);
+@endphp
+
 <div class="relative" id="notification-wrapper">
 
     <!-- Notification Button -->
@@ -12,11 +18,11 @@
             notifications
         </span>
 
-        @if ($notificationInvitationCount > 0)
+        @if ($totalNotificationCount > 0)
             <span
                 class="absolute -right-1 -top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 py-0.5 text-[10px] font-semibold leading-none text-white">
 
-                {{ $notificationInvitationCount > 99 ? '99+' : $notificationInvitationCount }}
+                {{ $totalNotificationCount > 99 ? '99+' : $totalNotificationCount }}
 
             </span>
         @endif
@@ -36,9 +42,9 @@
                 </h3>
 
                 <p class="mt-1 text-xs text-gray-500">
-                    {{ $notificationInvitationCount }}
+                    {{ $totalNotificationCount }}
                     pending
-                    {{ Str::plural('invitation', $notificationInvitationCount) }}
+                    {{ Str::plural('notification', $totalNotificationCount) }}
                 </p>
             </div>
 
@@ -50,7 +56,7 @@
 
         <!-- Notification List -->
         <div class="max-h-96 overflow-y-auto">
-
+            @include('components.project.notification-invitations')
             @forelse ($notificationInvitations as $invitation)
 
                 <div class="flex items-start gap-3 border-b border-gray-100 bg-blue-50/40 px-4 py-4 transition hover:bg-blue-50">
@@ -148,6 +154,7 @@
 
             @empty
 
+            @if ($totalNotificationCount === 0)
                 <!-- Empty State -->
                 <div class="px-6 py-10 text-center">
 
@@ -166,6 +173,7 @@
 
                 </div>
 
+                @endif
             @endforelse
 
         </div>
@@ -176,14 +184,25 @@
             <a href="{{ route('forum.index', ['tab' => 'invitations']) }}"
                 class="block text-center text-sm font-medium text-blue-600 transition hover:text-blue-700">
 
-                View all invitations
+                View all forum invitations
 
                 @if ($notificationInvitationCount > 0)
                     ({{ $notificationInvitationCount }})
                 @endif
 
             </a>
+                <a href="{{ route('projects.invitations.index') }}"
+                    class="mt-3 block border-t border-gray-100 pt-3 text-center text-sm font-medium text-blue-600 transition hover:text-blue-700">
 
+                    View all project invitations
+
+                    @if (($notificationProjectInvitationCount + $notificationProjectApprovalCount) > 0)
+
+                        ({{ $notificationProjectInvitationCount + $notificationProjectApprovalCount }})
+
+                    @endif
+
+                </a>
         </div>
 
     </div>

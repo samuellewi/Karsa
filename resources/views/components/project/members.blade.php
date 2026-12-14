@@ -90,6 +90,12 @@
                         Joined Date
                     </th>
 
+                    @if ($isOwner)
+                        <th scope="col" class="px-4 py-3 text-right">
+                            Actions
+                        </th>
+                    @endif
+
                 </tr>
 
             </thead>
@@ -103,11 +109,13 @@
 
                         <div class="flex items-center gap-3">
 
-                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600">
+                            <x-profile-avatar
+                                :user="$project->user"
+                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600">
 
                                 {{ mb_strtoupper(mb_substr($project->user?->name ?? 'U', 0, 1)) }}
 
-                            </div>
+                            </x-profile-avatar>
 
                             <div class="min-w-0">
 
@@ -160,7 +168,11 @@
                         {{ $project->created_at?->format('M d, Y') ?? '—' }}
 
                     </td>
-
+                    @if ($isOwner)
+                        <td class="px-4 py-4 text-right text-gray-400">
+                            &mdash;
+                        </td>
+                    @endif
                 </tr>
 
                 <!-- Joined Members -->
@@ -172,11 +184,13 @@
 
                             <div class="flex items-center gap-3">
 
-                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
+                                <x-profile-avatar
+                                    :user="$member"
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600">
 
                                     {{ mb_strtoupper(mb_substr($member->name, 0, 1)) }}
 
-                                </div>
+                                </x-profile-avatar>
 
                                 <div class="min-w-0">
 
@@ -229,7 +243,37 @@
                             {{ $member->pivot->created_at?->format('M d, Y') ?? '—' }}
 
                         </td>
+                            @if ($isOwner)
+                                <td class="whitespace-nowrap px-4 py-4 text-right">
 
+                                    <form
+                                        action="{{ route('projects.members.remove', [
+                                            'project' => $project->id,
+                                            'member' => $member->id
+                                        ]) }}"
+                                        method="POST"
+                                        class="inline-block"
+                                        onsubmit="return confirm('Are you sure you want to remove this member from the project?');">
+
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button
+                                            type="submit"
+                                            class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition hover:border-red-300 hover:bg-red-50">
+
+                                            <span class="material-icon text-base">
+                                                person_remove
+                                            </span>
+
+                                            Remove
+
+                                        </button>
+
+                                    </form>
+
+                                </td>
+                            @endif
                     </tr>
 
                 @endforeach

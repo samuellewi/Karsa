@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Services\ProjectThumbnailService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
@@ -93,7 +95,10 @@ class ProjectController extends Controller
     }
 
     // Menyimpan project baru
-    public function store(Request $request)
+    public function store(
+    Request $request,
+    ProjectThumbnailService $thumbnailService
+    )
     {
         $validated = $request->validate([
             'project_name' => 'required|string|max:255',
@@ -108,21 +113,75 @@ class ProjectController extends Controller
 
         $thumbnailPath = null;
 
-        if ($request->hasFile('thumbnail')) {
-            $thumbnailPath = $request->file('thumbnail')
-                ->store('projects', 'public');
-        }
+        try {
 
-        Project::create([
-            'user_id' => $request->user()->id,
-            'title' => $validated['project_name'],
-            'description' => $validated['description'],
-            'category' => $validated['category'],
-            'skills' => $validated['skills'] ?? [],
-            'max_members' => $validated['max_members'],
-            'status' => $validated['status'],
-            'thumbnail' => $thumbnailPath,
-        ]);
+            // Upload thumbnail to Supabase Storage
+            if ($request->hasFile('thumbnail')) {
+
+                $file = $request->file('thumbnail');
+
+                $thumbnailPath = $thumbnailService
+                    ->generateImagePath($file);
+
+                $thumbnailService->uploadImage(
+                    $file,
+                    $thumbnailPath
+                );
+            }
+
+            // Save project data
+            Project::create([
+                'user_id' => $request->user()->id,
+                'title' => $validated['project_name'],
+                'description' => $validated['description'],
+                'category' => $validated['category'],
+                'skills' => $validated['skills'] ?? [],
+                'max_members' => $validated['max_members'],
+                'status' => $validated['status'],
+                'thumbnail' => $thumbnailPath,
+            ]);
+
+        } catch (\Throwable $e) {
+
+            Log::error('Project creation failed.', [
+                'user_id' => $request->user()->id,
+                'exception_type' => get_class($e),
+                'curl_error' => preg_match(
+                    '/cURL error (\d+)/',
+                    $e->getMessage(),
+                    $matches
+                ) ? $matches[1] : null,
+            ]);
+
+            // Clean up unreferenced thumbnail
+            if ($thumbnailPath) {
+
+                try {
+
+                    $isReferenced = Project::query()
+                        ->where('thumbnail', $thumbnailPath)
+                        ->exists();
+
+                    if (!$isReferenced) {
+                        $thumbnailService->deleteImage($thumbnailPath);
+                    }
+
+                } catch (\Throwable $cleanupException) {
+
+                    Log::warning('Project thumbnail cleanup failed.', [
+                        'path' => $thumbnailPath,
+                        'exception_type' => get_class($cleanupException),
+                    ]);
+
+                }
+            }
+
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'thumbnail' => 'Failed to create project. Please try again.',
+                ]);
+        }
 
         return redirect()
             ->route('projects.index')
@@ -145,6 +204,24 @@ class ProjectController extends Controller
         abort_unless($isOwner || $isMember, 403);
 
         $project->load(['user', 'members']);
+
+        $project->load([
+            'invitations' => function ($query) use ($request, $project) {
+                if ($project->user_id == $request->user()->id) {
+                    $query->whereIn('status', [
+                        'pending',
+                        'pending_approval',
+                    ]);
+                } else {
+                    $query->where('invited_by', $request->user()->id);
+                }
+
+                $query->with([
+                    'inviter:id,name,avatar',
+                    'recipient:id,name,major,avatar',
+                ])->latest('updated_at');
+            },
+        ]);
 
         $project->loadCount([
             'members',
@@ -169,7 +246,11 @@ class ProjectController extends Controller
     }
 
     // Memperbarui data project
-    public function update(Request $request, Project $project)
+    public function update(
+    Request $request,
+    Project $project,
+    ProjectThumbnailService $thumbnailService
+    )
     {
         abort_unless(
             $request->user()->id == $project->user_id,
@@ -191,17 +272,33 @@ class ProjectController extends Controller
         $oldThumbnail = null;
 
         try {
+            // Upload thumbnail before acquiring database lock
+            if ($request->hasFile('thumbnail')) {
+                $file = $request->file('thumbnail');
+
+                $newThumbnail = $thumbnailService
+                    ->generateImagePath($file);
+
+                $thumbnailService->uploadImage(
+                    $file,
+                    $newThumbnail
+                );
+            }
+
             DB::transaction(function () use (
                 $request,
                 $project,
                 $validated,
-                &$newThumbnail,
+                $newThumbnail,
                 &$oldThumbnail
             ) {
                 $project = Project::query()
                     ->lockForUpdate()
                     ->findOrFail($project->id);
-
+                abort_unless(
+                    $project->user_id == $request->user()->id,
+                    403
+                );
                 // Menghitung anggota termasuk owner
                 $memberCount = 1 + $project->members()->count();
 
@@ -214,17 +311,7 @@ class ProjectController extends Controller
                 }
 
                 $oldThumbnail = $project->thumbnail;
-                $thumbnailPath = $oldThumbnail;
-
-                // Upload thumbnail baru jika tersedia
-                if ($request->hasFile('thumbnail')) {
-                    $newThumbnail = $request->file('thumbnail')
-                        ->store('projects', 'public');
-
-                    abort_if(!$newThumbnail, 500, 'Thumbnail upload failed.');
-
-                    $thumbnailPath = $newThumbnail;
-                }
+                $thumbnailPath = $newThumbnail ?? $oldThumbnail;
 
                 // Update project
                 $project->update([
@@ -240,16 +327,83 @@ class ProjectController extends Controller
 
         } catch (\Throwable $e) {
 
+            // Clean up unreferenced cloud thumbnail
             if ($newThumbnail) {
-                Storage::disk('public')->delete($newThumbnail);
+
+                try {
+
+                    $isReferenced = Project::query()
+                        ->where('thumbnail', $newThumbnail)
+                        ->exists();
+
+                    if (!$isReferenced) {
+                        $thumbnailService->deleteImage($newThumbnail);
+                    }
+
+                } catch (\Throwable $cleanupException) {
+
+                    Log::warning('Project thumbnail cleanup failed.', [
+                        'path' => $newThumbnail,
+                        'exception_type' => get_class($cleanupException),
+                    ]);
+
+                }
             }
 
-            throw $e;
+            if (
+                $e instanceof \Illuminate\Validation\ValidationException ||
+                $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface ||
+                $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
+            ) {
+                throw $e;
+            }
+
+            Log::error('Project update failed.', [
+                'project_id' => $project->id,
+                'exception_type' => get_class($e),
+            ]);
+
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'thumbnail' => 'Failed to update project. Please try again.',
+                ]);
         }
 
         // Hapus thumbnail lama setelah update berhasil
         if ($newThumbnail && $oldThumbnail) {
-            Storage::disk('public')->delete($oldThumbnail);
+
+            try {
+
+                $isReferenced = Project::query()
+                    ->where('thumbnail', $oldThumbnail)
+                    ->exists();
+
+                if (!$isReferenced) {
+
+                    if (ProjectThumbnailService::isCloudPath($oldThumbnail)) {
+
+                        $thumbnailService->deleteImage($oldThumbnail);
+
+                    } elseif (preg_match(
+                        '/\Aprojects\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png)\z/i',
+                        $oldThumbnail
+                    )) {
+
+                        Storage::disk('public')->delete($oldThumbnail);
+
+                    }
+                }
+
+            } catch (\Throwable $cleanupException) {
+
+                Log::warning('Old project thumbnail deletion failed.', [
+                    'project_id' => $project->id,
+                    'path' => $oldThumbnail,
+                    'exception_type' => get_class($cleanupException),
+                ]);
+
+            }
         }
 
         return redirect()
@@ -258,20 +412,76 @@ class ProjectController extends Controller
     }
 
     // Menghapus project
-    public function destroy(Request $request, Project $project)
+    public function destroy(
+    Request $request,
+    Project $project,
+    ProjectThumbnailService $thumbnailService
+    )
     {
         abort_unless(
             $request->user()->id == $project->user_id,
             403
         );
 
-        $thumbnailPath = $project->thumbnail;
+        $thumbnailPath = DB::transaction(function () use ($request, $project) {
 
-        $project->delete();
+            $project = Project::query()
+                ->lockForUpdate()
+                ->findOrFail($project->id);
 
-        // Hapus thumbnail dari local storage
+            abort_unless(
+                $project->user_id == $request->user()->id,
+                403
+            );
+
+            abort_unless(
+                $request->user()->id == $project->user_id,
+                403
+            );
+
+            $thumbnailPath = $project->thumbnail;
+
+            $project->delete();
+
+            return $thumbnailPath;
+        });
+
+        // Cleanup thumbnail after successful project deletion
         if ($thumbnailPath) {
-            Storage::disk('public')->delete($thumbnailPath);
+
+            try {
+
+                $isReferenced = Project::query()
+                    ->where('thumbnail', $thumbnailPath)
+                    ->exists();
+
+                if (!$isReferenced) {
+
+                    // Delete cloud thumbnail
+                    if (ProjectThumbnailService::isCloudPath($thumbnailPath)) {
+
+                        $thumbnailService->deleteImage($thumbnailPath);
+
+                    // Delete legacy local thumbnail
+                    } elseif (preg_match(
+                        '/\Aprojects\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png)\z/i',
+                        $thumbnailPath
+                    )) {
+
+                        Storage::disk('public')->delete($thumbnailPath);
+
+                    }
+                }
+
+            } catch (\Throwable $cleanupException) {
+
+                Log::warning('Project thumbnail deletion failed.', [
+                    'project_id' => $project->id,
+                    'path' => $thumbnailPath,
+                    'exception_type' => get_class($cleanupException),
+                ]);
+
+            }
         }
 
         return redirect()
@@ -325,9 +535,86 @@ class ProjectController extends Controller
             // Menyimpan membership ke Supabase
             $project->members()->attach($userId);
 
+            // Resolve pending invitations after direct join
+            $project->invitations()
+                ->where('user_id', $userId)
+                ->whereIn('status', [
+                    'pending',
+                    'pending_approval',
+                ])
+                ->update([
+                    'status' => 'cancelled',
+                ]);
+
             return redirect()
                 ->route('projects.index')
                 ->with('success', 'You have successfully joined the project!');
+        });
+    }
+
+    // Remove project member (owner only)
+    public function removeMember(
+        Request $request,
+        Project $project,
+        int $member
+    ) {
+        return DB::transaction(function () use (
+            $request,
+            $project,
+            $member
+        ) {
+            $project = Project::query()
+                ->lockForUpdate()
+                ->findOrFail($project->id);
+
+            // Only the project owner can remove members
+            abort_unless(
+                $project->user_id == $request->user()->id,
+                403
+            );
+
+            // Prevent removal of the project owner
+            if ($project->user_id == $member) {
+                return back()->with(
+                    'error',
+                    'The project owner cannot be removed.'
+                );
+            }
+
+            // Check existing membership
+            $isMember = $project->members()
+                ->where('users.id', $member)
+                ->exists();
+
+            if (!$isMember) {
+                return back()->with(
+                    'error',
+                    'This user is not a project member.'
+                );
+            }
+
+            // Unassign tasks from removed member
+            $project->tasks()
+                ->where('assigned_to', $member)
+                ->update([
+                    'assigned_to' => null,
+                ]);
+
+            // Remove project membership
+            $project->members()->detach($member);
+
+            // Cancel unresolved invitation requests from removed member
+            $project->invitations()
+                ->where('invited_by', $member)
+                ->where('status', 'pending_approval')
+                ->update([
+                    'status' => 'cancelled',
+                ]);
+
+            return back()->with(
+                'success',
+                'Project member removed successfully.'
+            );
         });
     }
 
@@ -373,6 +660,14 @@ class ProjectController extends Controller
 
             // Remove project membership
             $project->members()->detach($userId);
+
+            // Cancel unresolved invitation requests from former member
+            $project->invitations()
+                ->where('invited_by', $userId)
+                ->where('status', 'pending_approval')
+                ->update([
+                    'status' => 'cancelled',
+                ]);
 
             return redirect()
                 ->route('projects.index')

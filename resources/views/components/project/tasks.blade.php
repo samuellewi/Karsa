@@ -1023,10 +1023,10 @@
                 'mt-3 flex items-center gap-2 border-t border-gray-100 pt-3'
             );
 
-            const avatar = element(
-                'div',
-                'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-600',
-                (task.assignee_name || '?').charAt(0).toUpperCase()
+            const avatar = window.createProjectAvatar(
+                task.assignee_name || '?',
+                task.assignee_avatar,
+                'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-600'
             );
 
             const name = element(

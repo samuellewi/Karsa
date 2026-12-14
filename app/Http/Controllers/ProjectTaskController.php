@@ -90,8 +90,8 @@ class ProjectTaskController extends Controller
 
         $tasks = $project->tasks()
             ->with([
-                'creator:id,name',
-                'assignee:id,name',
+                'creator:id,name,avatar',
+                'assignee:id,name,avatar',
             ])
             ->latest('id')
             ->get();
@@ -336,9 +336,11 @@ class ProjectTaskController extends Controller
 
             'created_by' => $task->created_by,
             'creator_name' => $task->creator?->name,
+            'creator_avatar' => $task->creator?->avatar,
 
             'assigned_to' => $task->assigned_to,
             'assignee_name' => $task->assignee?->name,
+            'assignee_avatar' => $task->assignee?->avatar,
 
             'created_at' => $task->created_at?->toIso8601String(),
             'updated_at' => $task->updated_at?->toIso8601String(),

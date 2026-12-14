@@ -313,9 +313,9 @@
                         <!-- Thumbnail -->
                         <div class="relative h-24 overflow-hidden bg-gray-100">
 
-                            @if ($project->thumbnail && file_exists(public_path('storage/' . $project->thumbnail)))
+                            @if ($project->thumbnail_url)
 
-                                <img src="{{ asset('storage/' . $project->thumbnail) }}"
+                                <img src="{{ $project->thumbnail_url }}"
                                     alt="{{ $project->title }}"
                                     class="h-full w-full object-cover">
 
@@ -379,13 +379,13 @@
                             <!-- Project Owner -->
                             <div class="mt-3 flex items-center gap-2">
 
-                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-blue-600">
+                                <x-profile-avatar
+                                    :user="$project->user"
+                                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-[10px] font-semibold text-blue-600">
 
-                                    <span class="material-icon text-sm">
-                                        person
-                                    </span>
+                                    {{ mb_strtoupper(mb_substr($project->user?->name ?? 'U', 0, 1)) }}
 
-                                </div>
+                                </x-profile-avatar>
 
                                 <div class="min-w-0">
 
